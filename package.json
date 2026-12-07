@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --only firestore --project demo-nz-2027 \"vitest run --config vitest.rules.config.ts\"",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "test:e2e": "VITE_USE_EMULATOR=1 vite build && firebase emulators:exec --only firestore,auth --project demo-nz-2027 \"tsx scripts/seed.ts --trip nz-2027 --emulator --file tests/e2e/fixture.details.json && playwright test\""
   },
   "dependencies": {
     "@types/leaflet": "^1.9.23",
@@ -20,15 +21,18 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.63.0",
     "@preact/preset-vite": "^2.10.6",
     "@testing-library/preact": "^3.2.6",
     "@types/node": "^26.6.11",
+    "@vite-pwa/assets-generator": "^2.0.0",
     "firebase-admin": "^14.5.1",
     "firebase-tools": "^15.38.1",
     "jsdom": "^31.0.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   }
 }
