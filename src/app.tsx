@@ -8,13 +8,19 @@ import { joinTrip, leaveTrip } from './features/join/joinTrip';
 import { InfoView } from './features/info/InfoView';
 import { TodayView } from './features/today/TodayView';
 import { UsPlaceholder } from './features/us/UsPlaceholder';
+import { useEffect } from 'preact/hooks';
+import { currentUid } from './lib/firebase';
 import { type Session, useSession } from './lib/session';
+import { sessionStillValid } from './lib/sessionGuard';
 import { type Route, useRoute } from './router';
 import { getTrip } from './trips/registry';
 
 function TripApp({ session, route, onLeave }: { session: Session; route: Route; onLeave(): void }) {
   const trip = getTrip(session.tripId)!;
-  const { statuses, pendingWrites } = useActivityStatuses(trip.id);
+  const { statuses, pendingWrites, error } = useActivityStatuses(trip.id);
+  useEffect(() => {
+    void sessionStillValid(session, currentUid).then((ok) => ok || onLeave());
+  }, [session.uid]);
   let view;
   switch (route.tab) {
     case 'itinerary':
@@ -43,6 +49,7 @@ function TripApp({ session, route, onLeave }: { session: Session; route: Route; 
   return (
     <>
       <OfflineBanner pendingWrites={pendingWrites} />
+      {error && <div class="sync-error" role="status">天候狀態同步失敗，到「資訊 → 切換身分」重新加入試試</div>}
       <main class="app-main">{view}</main>
       {route.tab === 'place' && (
         <PlaceDetail place={trip.places[route.placeId]} onClose={() => (history.length > 1 ? history.back() : (location.hash = '#/itinerary'))} />

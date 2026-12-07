@@ -26,6 +26,7 @@ export function ActivityStatusControl({ trip, activity, status, memberId, onSet 
   const [mode, setMode] = useState<'idle' | 'reschedule'>('idle');
   const [target, setTarget] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [failed, setFailed] = useState(false);
   const activeIdx = activity.slots.findIndex((s) => s.id === r.activeSlotId);
   const later = activity.slots.slice(activeIdx + 1);
   const slot = activity.slots[activeIdx];
@@ -33,7 +34,11 @@ export function ActivityStatusControl({ trip, activity, status, memberId, onSet 
   const dayOf = (dayId: string) => trip.days.find((d) => d.id === dayId);
 
   const set = (next: Next) => {
-    void onSet(next).catch((e) => console.warn('status update failed', e));
+    setFailed(false);
+    void onSet(next).catch((e) => {
+      console.warn('status update failed', e);
+      setFailed(true);
+    });
     setMode('idle');
   };
 
@@ -50,6 +55,7 @@ export function ActivityStatusControl({ trip, activity, status, memberId, onSet 
         </p>
       )}
 
+      {failed && <p class="status-error" role="alert">更新沒有成功，大家看不到這次的變更，請再按一次</p>}
       {mode === 'idle' ? (
         <div class="status-actions">
           {r.status !== 'done' && r.status !== 'cancelled' && (

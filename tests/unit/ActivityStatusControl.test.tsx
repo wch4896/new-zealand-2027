@@ -31,3 +31,10 @@ test('rescheduling offers only later slots', () => {
   fireEvent.click(screen.getByRole('button', { name: '確認改期' }));
   expect(onSet).toHaveBeenCalledWith({ status: 'rescheduled', slotId: skydive.slots[1].id, note: '風太大', updatedBy: 'paul' });
 });
+
+test('a rejected update is reported to the person who tapped', async () => {
+  const onSet = vi.fn().mockRejectedValue(Object.assign(new Error('x'), { code: 'permission-denied' }));
+  render(<ActivityStatusControl trip={nz2027} activity={skydive} memberId="paul" onSet={onSet} />);
+  fireEvent.click(screen.getByRole('button', { name: '完成' }));
+  expect(await screen.findByRole('alert')).toBeTruthy();
+});

@@ -55,3 +55,10 @@ export async function ensureSignedIn(): Promise<string> {
   const cred = await signInAnonymously(a);
   return cred.user.uid;
 }
+
+/** The uid of the persisted anonymous account, or null if it is gone. */
+export async function currentUid(): Promise<string | null> {
+  const a = getAuthClient();
+  await a.authStateReady();
+  return a.currentUser?.uid ?? null;
+}

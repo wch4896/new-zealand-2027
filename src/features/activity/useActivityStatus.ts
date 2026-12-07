@@ -5,8 +5,10 @@ import type { ActivityId } from '../../trips/types';
 import type { ActivityStatusDoc } from './resolveActivity';
 
 /** Live activity statuses for a trip, including how many local edits await the server. */
-export function useActivityStatuses(tripId: string): { statuses: Record<ActivityId, ActivityStatusDoc>; pendingWrites: number } {
-  const [state, setState] = useState<{ statuses: Record<ActivityId, ActivityStatusDoc>; pendingWrites: number }>({ statuses: {}, pendingWrites: 0 });
+type StatusesState = { statuses: Record<ActivityId, ActivityStatusDoc>; pendingWrites: number; error?: boolean };
+
+export function useActivityStatuses(tripId: string): StatusesState {
+  const [state, setState] = useState<StatusesState>({ statuses: {}, pendingWrites: 0 });
   useEffect(
     () =>
       onSnapshot(
@@ -24,7 +26,10 @@ export function useActivityStatuses(tripId: string): { statuses: Record<Activity
           });
           setState({ statuses, pendingWrites });
         },
-        (err) => console.warn('activity status listener failed', err),
+        (err) => {
+          console.warn('activity status listener failed', err);
+          setState((s) => ({ ...s, error: true }));
+        },
       ),
     [tripId],
   );
