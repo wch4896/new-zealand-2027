@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function memberPath(tripId) {
+      return /databases/$(database)/documents/trips/$(tripId)/members/$(request.auth.uid);
+    }
+    function isMember(tripId) {
+      return request.auth != null && exists(memberPath(tripId));
+    }
+    function myMemberId(tripId) {
+      return get(memberPath(tripId)).data.memberId;
+    }
+
+    match /trips/{tripId} {
+      // Seeded by the admin script; clients only read.
+      allow read: if isMember(tripId);
+      allow write: if false;
+
+      match /private/joinCode {
+        allow read, write: if false;
+      }
+
+      match /private/details {
+        allow read: if isMember(tripId);
+        allow write: if false;
+      }
+
+      match /members/{uid} {
+        allow read: if isMember(tripId);
+        allow create: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['memberId', 'code', 'joinedAt'])
+          && request.resource.data.code
+               == get(/databases/$(database)/documents/trips/$(tripId)/private/joinCode).data.code
+          && request.resource.data.memberId
+               in get(/databases/$(database)/documents/trips/$(tripId)).data.memberIds
+          && request.resource.data.joinedAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /activityStatus/{activityId} {
+        allow read: if isMember(tripId);
+        allow write: if isMember(tripId)
+          && request.resource.data.keys().hasOnly(['status', 'slotId', 'note', 'updatedBy', 'updatedAt'])
+          && request.resource.data.status in ['booked', 'rescheduled', 'done', 'cancelled']
+          && request.resource.data.updatedBy == myMemberId(tripId)
+          && request.resource.data.updatedAt == request.time
+          && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 200));
+      }
+    }
+  }
+}
