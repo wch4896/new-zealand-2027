@@ -1,6 +1,7 @@
 import { Tag } from '../../components/Tag';
 import type { ActivityId, Day, Trip } from '../../trips/types';
 import type { ActivityStatusDoc } from '../activity/resolveActivity';
+import { RouteDiagram } from '../route/RouteDiagram';
 import { resolveDay } from '../today/selectToday';
 import { DayItemList } from './DayItemList';
 import { PlaceCard } from './PlaceCard';
@@ -20,6 +21,7 @@ export function DayView({ trip, day, statuses }: Props) {
         )}
         {day.note && <p class="day-note">{day.note}</p>}
       </header>
+      <RouteDiagram stops={day.routeStops.map((id) => trip.places[id]).filter(Boolean)} />
 
       <section>
         <h3>行程</h3>

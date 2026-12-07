@@ -5,6 +5,7 @@ import { ActivityStatusControl } from '../activity/ActivityStatusControl';
 import type { ActivityStatusDoc } from '../activity/resolveActivity';
 import { setActivityStatus } from '../activity/useActivityStatus';
 import { DayItemList } from '../itinerary/DayItemList';
+import { RouteMap } from '../route/RouteMap';
 import { selectToday } from './selectToday';
 
 type Props = { trip: Trip; session: Session; statuses: Record<ActivityId, ActivityStatusDoc> };
@@ -88,7 +89,8 @@ export function TodayView({ trip, session, statuses }: Props) {
         )}
       </div>
 
-      <div class="route-slot" data-day={day.id} />
+      <h3>今日路線</h3>
+      <RouteMap stops={day.routeStops.map((id) => trip.places[id]).filter(Boolean)} caption={day.driveKm ? `全程約 ${day.driveKm} km` : undefined} />
     </section>
   );
 }

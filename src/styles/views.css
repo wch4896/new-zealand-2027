@@ -86,3 +86,10 @@ a.button.ghost { background: var(--bg-subtle); color: var(--text-main); }
 .emergency li { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; padding: 6px 0; }
 .emergency .tel { grid-row: span 2; align-self: center; font-weight: 700; color: var(--color-red); min-height: var(--tap-min); display: inline-flex; align-items: center; text-decoration: none; }
 .rules li { margin: 4px 0; }
+
+/* route */
+.route-diagram, .route-map { margin: 12px 0; }
+.route-diagram svg { width: 100%; height: auto; background: var(--color-navy-soft); border-radius: var(--radius-md); }
+.route-diagram figcaption, .route-map figcaption { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.route-map-canvas { height: 220px; border-radius: var(--radius-md); overflow: hidden; background: var(--bg-subtle); z-index: 0; }
+.trip-map summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; font-weight: 600; color: var(--color-navy); }
