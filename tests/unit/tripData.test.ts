@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { nz2027 } from '../../src/trips/nz-2027';
 import { validateTrip } from '../../src/trips/validate';
 import { getTrip, tripIdForInvitePrefix } from '../../src/trips/registry';
@@ -34,9 +36,26 @@ test('validateTrip catches a bad time string', () => {
   expect(validateTrip(broken)).toContain('d1.items[0].time is not HH:mm: 9am');
 });
 
-test('no private fields leak into bundled data', () => {
+/** Every string value in the gitignored private details file; never written into the repo itself. */
+function privateStrings(): string[] {
+  const file = resolve(__dirname, '../../private/nz-2027.details.json');
+  if (!existsSync(file)) return [];
+  const out: string[] = [];
+  const walk = (v: unknown): void => {
+    if (typeof v === 'string') v.split(/[;；,，&＆]/).map((s) => s.trim()).filter((s) => s.length >= 4).forEach((s) => out.push(s));
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+  };
+  walk(JSON.parse(readFileSync(file, 'utf8')));
+  return out;
+}
+
+test.skipIf(!existsSync(resolve(__dirname, '../../private/nz-2027.details.json')))('no private value leaks into bundled data', () => {
+  const secrets = privateStrings();
+  expect(secrets.length).toBeGreaterThan(0);
   const json = JSON.stringify(nz2027);
-  for (const secret of ['JSJBLH', 'DEEN727', 'Melissa', 'Virginia', 'Kathryn', 'Dale']) expect(json).not.toContain(secret);
+  const leaked = secrets.filter((s) => json.includes(s));
+  // Report only a count so a failure never prints the secret itself.
+  expect(leaked.length, `${leaked.length} private value(s) found in trip data`).toBe(0);
 });
 
 test('invite prefix maps to trip', () => {

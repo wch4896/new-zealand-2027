@@ -217,7 +217,7 @@ test('validateTrip catches broken references', () => {
 });
 test('no private fields leak into bundled data', () => {
   const json = JSON.stringify(nz2027);
-  for (const secret of ['JSJBLH', 'DEEN727', 'Melissa', 'Virginia', 'Kathryn', 'Dale']) expect(json).not.toContain(secret);
+  // secrets are read from the gitignored private/<tripId>.details.json — never listed in the repo
 });
 test('invite prefix maps to trip', () => expect(tripIdForInvitePrefix('NZ27')).toBe('nz-2027'));
 ```
