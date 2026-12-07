@@ -56,9 +56,9 @@ export function JoinView({ onJoined, join }: Props) {
     <main class="join">
       <div class="join-scene" aria-hidden="true">
         <svg viewBox="0 0 320 120" class="join-mountains">
-          <path d="M0 120 L70 40 L110 80 L170 20 L230 90 L270 55 L320 120 Z" fill="var(--navy)" opacity="0.9" />
+          <path d="M0 120 L70 40 L110 80 L170 20 L230 90 L270 55 L320 120 Z" fill="var(--color-navy)" opacity="0.9" />
           <path d="M150 40 L170 20 L190 44 L178 38 L170 46 L160 36 Z" fill="#fff" />
-          <rect x="0" y="112" width="320" height="8" fill="var(--navy)" />
+          <rect x="0" y="112" width="320" height="8" fill="var(--color-navy)" />
         </svg>
         <div class="join-car">🚙</div>
       </div>
