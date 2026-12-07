@@ -1,7 +1,7 @@
 # 旅伴 App 設計文件（紐西蘭 2027 為第一趟）
 
 日期：2026-12-07
-狀態：草稿，待確認
+狀態：定稿，待使用者核准
 
 ## 1. 為什麼要做
 
@@ -47,7 +47,7 @@
 
 - 使用者 5 人，手機為主（iOS Safari 與 Android Chrome 都要支援），介面語言繁體中文。
 - 雲端：Firebase（Firestore + Anonymous Auth），必須在免費 Spark 方案內。Firebase 專案由使用者用自己的 Google 帳號建立，建置者提供步驟說明。
-- 網站託管：GitHub Pages（repo `wch4896/new-zealand-2027`）。專案網址會在子路徑 `/new-zealand-2027/` 下，路由與 PWA scope 要配合。
+- 網站託管：Firebase Hosting（repo 將改為私人，免費方案不能用 GitHub Pages，見 §12）。由 GitHub Actions 部署。
 - 時區：所有「今天是第幾天」「揭曉時間」以紐西蘭當地時間計算（`Pacific/Auckland`）。注意 2027-04-04 03:00 紐西蘭夏令時間結束（NZDT +13 → NZST +12），行程跨越這個切換點。
 - 地圖不可再使用非官方的 Google 圖磚網址；改用 OpenStreetMap 系（例如 CARTO 或 OSM 標準圖磚），並遵守其使用政策（不大量預抓）。
 - 不上傳照片，所以 Firestore 資料量極小。
@@ -92,7 +92,7 @@
 trips/{tripId}
   revealAt: Timestamp          // 揭曉時間
   revealed: boolean            // 管理者可手動提前或延後揭曉
-  fxRate: { NZD_TWD: number }  // 分帳用匯率
+  undercoverSchedule: { [dayId]: memberId }  // 每日臥底輪值，由管理者在開始前產生一次
 trips/{tripId}/private/joinCode   { code }
 trips/{tripId}/members/{uid}      { memberId, joinedAt }
 trips/{tripId}/stamps/{memberId_placeId}   { memberId, placeId, at }
@@ -103,6 +103,10 @@ trips/{tripId}/posts/{postId}/replies/{replyId}  { text, authorMemberId, created
 trips/{tripId}/posts/{postId}/reactions/{memberId}  { emoji }
 trips/{tripId}/quizAnswers/{memberId_questionId}
   { memberId, questionId, choice, correct, answeredAtLocal, answeredAtServer }
+trips/{tripId}/undercover/{dayId}
+  { missionId, selfReport?: 'done' | 'failed', closedAt? }
+trips/{tripId}/undercover/{dayId}/accusations/{memberId}  { suspectMemberId, atLocal }
+trips/{tripId}/undercover/{dayId}/verdicts/{memberId}  { approve: boolean }
 trips/{tripId}/expenses/{expenseId}
   { title, amount, currency, payerMemberId, splitMemberIds[], createdAt, createdByMemberId, deleted? }
 ```
@@ -114,7 +118,7 @@ trips/{tripId}/expenses/{expenseId}
 1. **今天**：旅途前顯示倒數；旅途中依紐西蘭時間自動顯示今天的行程、下一站、當晚住宿與入住時間、今天的糗事板入口；旅途後顯示回憶錄入口。
 2. **行程**：11 天日程，每天包含主行程、Plan B、推薦美食、住宿。
 3. **探索**：景點 + 餐廳清單，可依區域篩選與搜尋，含路線地圖。
-4. **我們**：糗事布告欄／懸賞單、戳章護照、問答排行榜、揭曉儀式。
+4. **我們**：每日臥底、糗事布告欄／懸賞單、戳章護照、問答排行榜、總積分、揭曉儀式。
 5. **工具箱**：分帳、航班、租車、自駕規則、緊急電話、設定（切換身分、匯出資料）。
 
 ### 6.2 戳章收集
@@ -139,10 +143,24 @@ trips/{tripId}/expenses/{expenseId}
 - 計分：答對 +1；在所有答對者中最先作答的人再 +1（以手機本地作答時間 `answeredAtLocal` 判定，離線也能比；可作弊，但接受）。
 - 排行榜在「我們」頁。
 
+### 6.4b 每日臥底（旅途版狼人殺，使用者選定玩法 A）
+- **一天一局**，D1–D10 共 10 局（D11 是返程日不玩）。
+- **輪值**：管理者在出發前按一次「產生臥底輪值」，app 隨機排出 10 天的臥底，保證 5 個人每人剛好 2 次。輪值存在 Firestore；懂技術的人可以偷看，接受（同匿名的取捨）。
+- **任務**：任務題庫寫在旅程資料檔，每天 2～3 個和當天景點或活動相關的搞笑任務，例如「讓兩個人說出 Sweet as」「讓今天每張合照都有人比同一個手勢」；當天臥底的任務從中隨機抽一個（以 tripId + dayId 為種子，固定不變）。任務必須無害、不違法、不危及駕駛與安全。
+- **臥底視角**：當天打開 app，在「今天」頁看到「🤫 你是今天的臥底」卡片與任務內容；其他人只看到「今天有一位臥底，找出他」。
+- **指認**：非臥底的人每天可以指認一次，紐西蘭時間 21:00 前可以修改，之後鎖定。
+- **夜間開獎**（21:00 後，或管理者手動提前開獎）：
+  1. 臥底回報任務「完成」或「失敗」。
+  2. 若回報完成，其他人投「承認／不承認」，過半承認才算完成（平手算完成）。
+  3. 公布臥底身分、任務內容與每個人的指認。
+- **計分**：任務完成 +3（臥底）；每位猜中的人 +2；若沒人猜中，臥底再 +2。
+- 遊戲積分與問答積分分開顯示，另有一個總積分排行榜；最後一晚揭曉儀式頒發「最強臥底」「名偵探」等獎項。
+- 離線可以指認；開獎需要大家的資料，所以要等有網路時才看得到完整結果。
+
 ### 6.5 分帳
 - 新增一筆：項目、金額、幣別（NZD 或 TWD，預設 NZD）、誰付的、分給誰（預設全員平均）。
 - 所有人都可以新增、修改、刪除（軟刪除）；顯示由誰建立。
-- 結算頁：以 NZD 顯示每人淨額，並以設定的匯率換算 TWD；給出最少轉帳次數的轉帳建議。
+- 結算頁：以 NZD 顯示每人淨額，並以自動取得的匯率換算 TWD（最後更新時間要顯示出來）；給出最少轉帳次數的轉帳建議。TWD 記帳的項目以記帳當下的匯率換成 NZD 存檔，之後匯率變動不影響舊帳。
 - 不做不均分（例如依品項拆帳）。
 
 ### 6.6 餐廳菜單預覽
@@ -179,7 +197,7 @@ trips/{tripId}/expenses/{expenseId}
 - 時間判斷（今天是第幾天、揭曉、星空模式）全部使用裝置時間換算成紐西蘭時間。
 
 ## 9. 品質與驗證
-- 單元測試：紐西蘭時間的「第幾天」計算（含夏令時間切換）、分帳結算、問答計分、揭曉判定、匿名代號產生。
+- 單元測試：紐西蘭時間的「第幾天」計算（含夏令時間切換）、分帳結算、問答計分、揭曉判定、匿名代號產生、臥底輪值（每人 2 次）、臥底計分與開獎判定。
 - 安全規則測試（Emulator）：未加入者無法讀寫；不能偽造他人 memberId 的戳章與作答；邀請碼錯誤無法加入。
 - 冒煙測試（Playwright，手機尺寸）：加入流程、切換分頁、蓋章、離線模式下開啟。
 - 部署前檢查：Lighthouse PWA 可安裝。
@@ -195,7 +213,7 @@ trips/{tripId}/expenses/{expenseId}
 
 - **權限**：貼文與回覆只有作者本人能修改或刪除；分帳每一筆全員都能修改，刪除採軟刪除，並記錄最後修改者。
 - **冒用身分**：同一位成員可以對應多支手機（方便換手機），所以理論上朋友可以選別人的名字登入。朋友之間玩的，接受這個風險，不另做驗證。
-- **管理者**：成員資料有 `isAdmin` 欄位，在 Firebase 主控台手動設定。管理者在 app 的工具箱可以看到「揭曉儀式提前／延後」與「匯率」設定；其他人對這些欄位唯讀，安全規則強制執行。
+- **管理者**：成員資料有 `isAdmin` 欄位，在 Firebase 主控台手動設定。管理者在 app 的工具箱可以看到「揭曉儀式提前／延後」「產生臥底輪值」「提前開獎」設定；其他人對這些欄位唯讀，安全規則強制執行。
 - **舊資料**：舊版存在手機裡的打勾紀錄不搬移，因為旅程還沒開始，資料沒有意義。
 - **網址**：新版完成後直接取代 `/new-zealand-2027/`，改用 GitHub Actions 部署。新版上線前，舊版維持不動。
 - **分階段交付**：(1) 內容資料化、PWA 離線、實用資訊；(2) 加入流程、戳章、分帳；(3) 布告欄、懸賞、揭曉；(4) 問答、彩蛋、回憶錄。每一階段都可以單獨上線。
@@ -212,4 +230,4 @@ trips/{tripId}/expenses/{expenseId}
 3. **管理者**：Paul。
 4. **上線時程**：旅程開始時才使用，沒有行前聚會的期限；出發前（2027/3/26 前）完成全部功能即可，仍依 §11 分階段開發。
 5. **匯率**：不需手動調整，自動從網路取得（免金鑰、含 TWD 的公開匯率 API，例如 open.er-api.com），每天更新一次並快取供離線使用。管理者介面不再需要匯率設定。
-6. **新增：旅途版狼人殺小遊戲**：使用者想要，但玩法待定（見下一輪討論）。
+6. **旅途版狼人殺**：選定「每日臥底」，規格見 §6.4b。
