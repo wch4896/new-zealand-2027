@@ -38,3 +38,10 @@ export async function joinTrip(code: string, memberId: MemberId): Promise<Sessio
     throw new JoinError('unknown');
   }
 }
+
+/** Member docs are immutable, so switching identity means a fresh anonymous account. */
+export async function leaveTrip(): Promise<void> {
+  const { signOut } = await import('firebase/auth');
+  const { getAuthClient } = await import('../../lib/firebase');
+  await signOut(getAuthClient()).catch(() => {});
+}

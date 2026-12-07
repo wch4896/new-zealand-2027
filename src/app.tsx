@@ -4,14 +4,15 @@ import { useActivityStatuses } from './features/activity/useActivityStatus';
 import { ItineraryView } from './features/itinerary/ItineraryView';
 import { PlaceDetail } from './features/itinerary/PlaceDetail';
 import { JoinView } from './features/join/JoinView';
-import { joinTrip } from './features/join/joinTrip';
+import { joinTrip, leaveTrip } from './features/join/joinTrip';
+import { InfoView } from './features/info/InfoView';
 import { TodayView } from './features/today/TodayView';
 import { UsPlaceholder } from './features/us/UsPlaceholder';
 import { type Session, useSession } from './lib/session';
 import { type Route, useRoute } from './router';
 import { getTrip } from './trips/registry';
 
-function TripApp({ session, route }: { session: Session; route: Route }) {
+function TripApp({ session, route, onLeave }: { session: Session; route: Route; onLeave(): void }) {
   const trip = getTrip(session.tripId)!;
   const { statuses, pendingWrites } = useActivityStatuses(trip.id);
   let view;
@@ -26,7 +27,15 @@ function TripApp({ session, route }: { session: Session; route: Route }) {
       view = <UsPlaceholder />;
       break;
     case 'info':
-      view = null;
+      view = (
+        <InfoView
+          trip={trip}
+          session={session}
+          onSwitchMember={() => {
+            if (confirm('切換身分需要重新輸入邀請碼，確定嗎？')) void leaveTrip().then(onLeave);
+          }}
+        />
+      );
       break;
     default:
       view = <TodayView trip={trip} session={session} statuses={statuses} />;
@@ -47,5 +56,5 @@ export function App() {
   const [session, setSession] = useSession();
   const [route] = useRoute();
   if (!session) return <JoinView onJoined={setSession} join={joinTrip} />;
-  return <TripApp session={session} route={route} />;
+  return <TripApp session={session} route={route} onLeave={() => setSession(null)} />;
 }
