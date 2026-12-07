@@ -92,15 +92,16 @@
 3. 安全規則：建立成員文件時 `code` 必須等於 `trips/{tripId}/private/joinCode`（規則的 `get()` 可讀取一般使用者讀不到的文件）。
 4. 同一位成員可對應多支手機（方便換手機）；不防朋友冒用身分。
 5. 第一次加入需要網路，之後可完全離線。
-6. 管理者：Paul（成員文件 `isAdmin`，於 Firebase 主控台設定）。
+6. 管理者：Paul（記錄在旅程文件 `trips/{tripId}.adminMemberIds`，由 seed 腳本寫入；成員文件只記錄 `memberId`、`code`、`joinedAt`）。
 
 ### 6.5 Firestore 資料結構
 ```
 trips/{tripId}
+  memberIds[], adminMemberIds[]   // seed 寫入，client 唯讀
   photoAlbumUrl?            // 管理者設定的共用相簿連結
 trips/{tripId}/private/joinCode       { code }
 trips/{tripId}/private/details        { ...私密內容 }
-trips/{tripId}/members/{uid}          { memberId, isAdmin, joinedAt }
+trips/{tripId}/members/{uid}          { memberId, code, joinedAt }
 trips/{tripId}/activityStatus/{activityId}
   { status, slotLabel?, note?, updatedBy, updatedAt }
 trips/{tripId}/stamps/{memberId_placeId}  { memberId, placeId, at }
