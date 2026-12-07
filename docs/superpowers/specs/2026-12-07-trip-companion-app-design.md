@@ -108,7 +108,7 @@ trips/{tripId}/undercover/{dayId}
 trips/{tripId}/undercover/{dayId}/accusations/{memberId}  { suspectMemberId, atLocal }
 trips/{tripId}/undercover/{dayId}/verdicts/{memberId}  { approve: boolean }
 trips/{tripId}/expenses/{expenseId}
-  { title, amount, currency, payerMemberId, splitMemberIds[], createdAt, createdByMemberId, deleted? }
+  { title, amount, currency, rateToTWD, amountTWD, payerMemberId, splitMemberIds[], createdAt, createdByMemberId, deleted? }
 ```
 文件 ID 刻意用組合鍵（`memberId_placeId`）讓重複寫入是冪等的，離線重送也不會重複。
 
@@ -158,9 +158,10 @@ trips/{tripId}/expenses/{expenseId}
 - 離線可以指認；開獎需要大家的資料，所以要等有網路時才看得到完整結果。
 
 ### 6.5 分帳
-- 新增一筆：項目、金額、幣別（NZD 或 TWD，預設 NZD）、誰付的、分給誰（預設全員平均）。
+- 新增一筆：項目、金額、幣別（NZD、TWD、SGD 三選一，預設 NZD；可用幣別列在旅程資料檔）、誰付的、分給誰（預設全員平均）。
 - 所有人都可以新增、修改、刪除（軟刪除）；顯示由誰建立。
-- 結算頁：以 NZD 顯示每人淨額，並以自動取得的匯率換算 TWD（最後更新時間要顯示出來）；給出最少轉帳次數的轉帳建議。TWD 記帳的項目以記帳當下的匯率換成 NZD 存檔，之後匯率變動不影響舊帳。
+- 每筆記帳時，以當下自動取得的匯率換算成 TWD，並把「原幣金額、幣別、換算匯率、TWD 金額」一起存檔；之後匯率變動不影響舊帳。記帳畫面顯示換算結果與匯率更新時間；離線時用最後一次快取的匯率。
+- 結算一律以 **TWD** 計算與顯示：每人淨額、最少轉帳次數的轉帳建議。
 - 不做不均分（例如依品項拆帳）。
 
 ### 6.6 餐廳菜單預覽
@@ -229,5 +230,5 @@ trips/{tripId}/expenses/{expenseId}
    - 因為 repo 改私人後免費方案無法使用 GitHub Pages，**託管改用 Firebase Hosting**（免費），取代 §3 的 GitHub Pages。部署方式改為 GitHub Actions → Firebase Hosting。
 3. **管理者**：Paul。
 4. **上線時程**：旅程開始時才使用，沒有行前聚會的期限；出發前（2027/3/26 前）完成全部功能即可，仍依 §11 分階段開發。
-5. **匯率**：不需手動調整，自動從網路取得（免金鑰、含 TWD 的公開匯率 API，例如 open.er-api.com），每天更新一次並快取供離線使用。管理者介面不再需要匯率設定。
+5. **匯率與幣別**：記帳可選 NZD、TWD、SGD；最後一律以 TWD 結算。匯率不需手動調整，自動從網路取得（免金鑰、含 TWD 與 SGD 的公開匯率 API，例如 open.er-api.com），每天更新一次並快取供離線使用。管理者介面不需要匯率設定。
 6. **旅途版狼人殺**：選定「每日臥底」，規格見 §6.4b。
