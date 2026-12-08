@@ -1,0 +1,30 @@
+name: Seed private data
+
+# Run by hand from the Actions tab after editing the PRIVATE_DETAILS_NZ_2027 secret.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Write private data to Firestore
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PRIVATE_DETAILS: ${{ secrets.PRIVATE_DETAILS_NZ_2027 }}
+          PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+        run: |
+          mkdir -p private
+          printf '%s' "$PRIVATE_DETAILS" > private/nz-2027.details.json
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npm run seed -- --trip nz-2027 --project "$PROJECT_ID"
+          rm -f "$RUNNER_TEMP/sa.json" private/nz-2027.details.json
