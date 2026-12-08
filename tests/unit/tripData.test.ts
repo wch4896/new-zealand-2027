@@ -63,3 +63,11 @@ test('invite prefix maps to trip', () => {
   expect(getTrip('nz-2027')).toBe(nz2027);
   expect(getTrip('nope')).toBeUndefined();
 });
+
+test('every member is on exactly one flight group', () => {
+  for (const m of nz2027.members) {
+    expect(nz2027.flights.filter((g) => g.memberIds.includes(m.id)).map((g) => g.id), m.id).toHaveLength(1);
+  }
+  expect(nz2027.flights.find((g) => g.memberIds.includes('paul'))?.id).toBe('sin');
+  expect(nz2027.flights.find((g) => g.memberIds.includes('misky'))?.id).toBe('tpe');
+});

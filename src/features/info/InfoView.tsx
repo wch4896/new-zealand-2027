@@ -72,9 +72,9 @@ export function InfoView({ trip, session, onSwitchMember }: Props) {
             </p>
             <Secret value={data.flightPnr?.[g.id]} label="訂位代號" />
             <h4>去程</h4>
-            <ul class="legs">{g.outbound.map((l) => <Leg key={l.flightNo} leg={l} />)}</ul>
+            <ul class="legs">{g.outbound.map((l, i) => <Leg key={i} leg={l} />)}</ul>
             <h4>回程</h4>
-            <ul class="legs">{g.inbound.map((l) => <Leg key={l.flightNo} leg={l} />)}</ul>
+            <ul class="legs">{g.inbound.map((l, i) => <Leg key={i} leg={l} />)}</ul>
             <p class="muted">🧳 {g.baggage}</p>
           </div>
         ))}
