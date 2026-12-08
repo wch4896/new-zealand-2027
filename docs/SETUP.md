@@ -16,18 +16,9 @@ GitHub → 這個 repo → **Settings** → 最下面 **Danger Zone** → **Chan
 4. 左側 **Firestore Database** → **建立資料庫** → 地區選 **`asia-east1`（台灣）**（建立後不能改；app 離線優先，機房遠近影響很小，選平常最常在的地方） → 以**正式版模式**開始（規則會由部署自動覆蓋）。
 5. 把專案 ID 填進 `.firebaserc` 的 `prod`（取代 `REPLACE-WITH-YOUR-FIREBASE-PROJECT-ID`）。
 
-## 3. 把網頁設定存成 GitHub secrets
+## 3. 網頁設定
 
-GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**，依 `firebaseConfig` 逐一新增：
-
-| Secret 名稱 | 對應 `firebaseConfig` 欄位 |
-| --- | --- |
-| `VITE_FIREBASE_API_KEY` | `apiKey` |
-| `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
-| `VITE_FIREBASE_PROJECT_ID` | `projectId` |
-| `VITE_FIREBASE_STORAGE_BUCKET` | `storageBucket` |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
-| `VITE_FIREBASE_APP_ID` | `appId` |
+Firebase 網頁應用程式的設定（`apiKey`、`appId` 等）放在 `.env.production`。這些值本來就會出現在網頁裡，不是密碼；資料由 `firestore.rules` 保護。不需要建 GitHub secrets。
 
 ## 4. 建立服務帳戶金鑰
 
