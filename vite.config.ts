@@ -10,8 +10,8 @@ export default defineConfig({
       injectRegister: 'auto',
       pwaAssets: { config: true, overrideManifestIcons: true },
       manifest: {
-        name: '紐西蘭 2027 旅伴',
-        short_name: 'NZ 2027',
+        name: '旅伴 · 旅行小幫手',
+        short_name: '旅伴',
         lang: 'zh-TW',
         display: 'standalone',
         theme_color: '#002B49',

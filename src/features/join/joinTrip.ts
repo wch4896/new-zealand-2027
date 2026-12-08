@@ -1,6 +1,5 @@
-import { doc, getDocFromServer, serverTimestamp, setDoc } from 'firebase/firestore';
-import { signOut } from 'firebase/auth';
-import { ensureSignedIn, getAuthClient, getDb } from '../../lib/firebase';
+import { deleteDoc, doc, getDocFromServer, serverTimestamp, setDoc } from 'firebase/firestore';
+import { ensureSignedIn, getDb } from '../../lib/firebase';
 import { parseInviteCode, type Session } from '../../lib/session';
 import type { MemberId } from '../../trips/types';
 
@@ -86,7 +85,30 @@ export const joinTrip = createJoin({
   timeoutMs: 15_000,
 });
 
-/** Member docs are immutable, so switching identity means a fresh anonymous account. */
-export async function leaveTrip(): Promise<void> {
-  await signOut(getAuthClient()).catch(() => {});
+/**
+ * Leaving deletes only this device's registration in that trip. It must reach the server:
+ * a leftover registration would make a later re-join keep the old identity.
+ */
+export function createLeave(deps: { deleteMember(tripId: string, uid: string): Promise<void>; timeoutMs: number }) {
+  return async function leave(session: Session): Promise<void> {
+    if (!navigator.onLine) throw new JoinError('offline');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        deps.deleteMember(session.tripId, session.uid),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new JoinError('offline')), deps.timeoutMs);
+        }),
+      ]);
+    } catch (e) {
+      throw e instanceof JoinError ? e : new JoinError(codeOf(e) === 'unavailable' ? 'offline' : 'unknown');
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 }
+
+export const leaveTrip = createLeave({
+  deleteMember: (tripId, uid) => deleteDoc(doc(getDb(), `trips/${tripId}/members/${uid}`)),
+  timeoutMs: 15_000,
+});

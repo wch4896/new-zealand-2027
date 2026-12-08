@@ -10,7 +10,7 @@ GitHub → 這個 repo → **Settings** → 最下面 **Danger Zone** → **Chan
 
 ## 2. 建立 Firebase 專案
 
-1. 到 <https://console.firebase.google.com> → **新增專案**，名稱例如 `nz-2027-trip`。Google Analytics 可以關掉。方案維持 **Spark（免費）**。
+1. 到 <https://console.firebase.google.com> → **新增專案**，名稱用通用的，例如 `travel-app-builder`（之後每趟旅程共用同一個專案與網址）。Google Analytics 可以關掉。方案維持 **Spark（免費）**。
 2. 專案首頁 → **</>（新增網頁應用程式）** → 取個名字 → **不用**勾 Firebase Hosting（之後由 GitHub Actions 部署）。畫面會出現一段 `firebaseConfig`，先留著。
 3. 左側 **Authentication** → **開始使用** → **登入方式** → 啟用 **匿名**。
 4. 左側 **Firestore Database** → **建立資料庫** → 地區選 **`australia-southeast1`（雪梨）** → 以**正式版模式**開始（規則會由部署自動覆蓋）。
@@ -54,6 +54,12 @@ GitHub repo → **Settings** → **Secrets and variables** → **Actions** → *
 
    之後要改地址或代號，改完 JSON 再跑一次即可。換邀請碼也是同樣做法；已加入的人不受影響。
 
+### 不想在自己電腦執行？用 GitHub 按鈕寫入
+
+1. 把整份 `nz-2027.details.json` 內容存成 GitHub secret **`PRIVATE_DETAILS_NZ_2027`**。
+2. GitHub → **Actions** → **Seed private data** → **Run workflow**。
+   （這個按鈕要等分支合併進 `main` 之後才會出現。）
+
 ## 6. 第一次部署
 
 把分支合併到 `main` 後，GitHub Actions（`.github/workflows/deploy.yml`）會依序：型別檢查 → 單元測試 → Firestore 規則測試 → 建置 → 部署網站 → 部署 Firestore 規則。完成後網址是 `https://<專案 ID>.web.app`。
@@ -69,7 +75,9 @@ GitHub repo → **Settings** → **Secrets and variables** → **Actions** → *
 - **iPhone（Safari）**：打開網址 → 下方 **分享** 按鈕 → **加入主畫面**。
 - **Android（Chrome）**：打開網址 → 右上 **⋮** → **安裝應用程式**（或「加到主畫面」）。
 
-換手機或想換身分：在「資訊 → 設定 → 切換身分」，重新輸入邀請碼即可。
+換身分：「資訊 → 設定 → 切換身分／離開這趟旅程」，再用邀請碼重新加入。
+
+**多趟旅程：** 點畫面最上方的旅程名稱，可以切換已加入的旅程，或「輸入邀請碼加入新旅程」。每趟旅程有自己的邀請碼開頭（例如紐西蘭是 `NZ27-`）。
 
 ## 本機開發速查
 

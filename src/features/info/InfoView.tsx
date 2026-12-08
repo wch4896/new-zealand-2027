@@ -156,7 +156,7 @@ export function InfoView({ trip, session, onSwitchMember }: Props) {
       <section class="card">
         <h3>⚙️ 設定</h3>
         <p>目前身分：{me?.emoji} {me?.name}</p>
-        <button type="button" class="ghost-btn" onClick={onSwitchMember}>切換身分</button>
+        <button type="button" class="ghost-btn" onClick={onSwitchMember}>切換身分／離開這趟旅程</button>
       </section>
     </div>
   );

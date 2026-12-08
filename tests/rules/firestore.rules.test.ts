@@ -5,7 +5,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 
 const TRIP = 'nz-2027';
 let env: RulesTestEnvironment;
@@ -49,6 +49,23 @@ describe('joining', () => {
   test('member doc cannot be updated after creation', async () => {
     await joined('u1');
     await assertFails(updateDoc(doc(db('u1'), `trips/${TRIP}/members/u1`), { memberId: 'misky' }));
+  });
+});
+
+describe('leaving a trip', () => {
+  test('a member can delete their own member doc', async () => {
+    await joined('u1');
+    await assertSucceeds(deleteDoc(doc(db('u1'), `trips/${TRIP}/members/u1`)));
+  });
+  test("a member cannot delete someone else's member doc", async () => {
+    await joined('u1');
+    await joined('u2', 'misky');
+    await assertFails(deleteDoc(doc(db('u1'), `trips/${TRIP}/members/u2`)));
+  });
+  test('after leaving, rejoining as a different member works', async () => {
+    await joined('u1');
+    await deleteDoc(doc(db('u1'), `trips/${TRIP}/members/u1`));
+    await assertSucceeds(join('u1', 'mason'));
   });
 });
 

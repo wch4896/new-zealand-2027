@@ -1,26 +1,56 @@
+import { useEffect, useState } from 'preact/hooks';
 import { BottomNav } from './components/BottomNav';
 import { OfflineBanner } from './components/OfflineBanner';
+import { TripSwitcher } from './components/TripSwitcher';
 import { useActivityStatuses } from './features/activity/useActivityStatus';
+import { InfoView } from './features/info/InfoView';
 import { ItineraryView } from './features/itinerary/ItineraryView';
 import { PlaceDetail } from './features/itinerary/PlaceDetail';
 import { JoinView } from './features/join/JoinView';
 import { joinTrip, leaveTrip } from './features/join/joinTrip';
-import { InfoView } from './features/info/InfoView';
 import { TodayView } from './features/today/TodayView';
 import { UsPlaceholder } from './features/us/UsPlaceholder';
-import { useEffect } from 'preact/hooks';
 import { currentUid } from './lib/firebase';
-import { type Session, useSession } from './lib/session';
-import { sessionStillValid } from './lib/sessionGuard';
+import { type Session, type SessionStore, useSessions } from './lib/session';
+import { pruneStore } from './lib/sessionGuard';
 import { type Route, useRoute } from './router';
-import { getTrip } from './trips/registry';
+import { useTrip } from './trips/useTrip';
 
-function TripApp({ session, route, onLeave }: { session: Session; route: Route; onLeave(): void }) {
-  const trip = getTrip(session.tripId)!;
-  const { statuses, pendingWrites, error } = useActivityStatuses(trip.id);
-  useEffect(() => {
-    void sessionStillValid(session, currentUid).then((ok) => ok || onLeave());
-  }, [session.uid]);
+type TripAppProps = {
+  session: Session;
+  store: SessionStore;
+  route: Route;
+  onSwitch(tripId: string): void;
+  onAdd(): void;
+  onLeft(): void;
+};
+
+function TripApp({ session, store, route, onSwitch, onAdd, onLeft }: TripAppProps) {
+  const tripState = useTrip(session.tripId);
+  const { statuses, pendingWrites, error } = useActivityStatuses(session.tripId);
+  const header = (
+    <header class="app-header">
+      <TripSwitcher store={store} onSwitch={onSwitch} onAdd={onAdd} />
+    </header>
+  );
+
+  if (tripState.status !== 'ready') {
+    return (
+      <>
+        {header}
+        <main class="app-main placeholder">
+          <p>{tripState.status === 'loading' ? '載入旅程中…' : '這趟旅程載入失敗，連上網路後再打開一次'}</p>
+        </main>
+      </>
+    );
+  }
+
+  const { trip } = tripState;
+  const leave = () => {
+    if (!confirm(`要離開「${trip.title}」嗎？之後可以用邀請碼重新加入，也可以換成別的身分。`)) return;
+    leaveTrip(session).then(onLeft, () => alert('需要網路才能離開旅程，請連上網路再試一次'));
+  };
+
   let view;
   switch (route.tab) {
     case 'itinerary':
@@ -33,15 +63,7 @@ function TripApp({ session, route, onLeave }: { session: Session; route: Route; 
       view = <UsPlaceholder />;
       break;
     case 'info':
-      view = (
-        <InfoView
-          trip={trip}
-          session={session}
-          onSwitchMember={() => {
-            if (confirm('切換身分需要重新輸入邀請碼，確定嗎？')) void leaveTrip().then(onLeave);
-          }}
-        />
-      );
+      view = <InfoView trip={trip} session={session} onSwitchMember={leave} />;
       break;
     default:
       view = <TodayView trip={trip} session={session} statuses={statuses} />;
@@ -49,7 +71,8 @@ function TripApp({ session, route, onLeave }: { session: Session; route: Route; 
   return (
     <>
       <OfflineBanner pendingWrites={pendingWrites} />
-      {error && <div class="sync-error" role="status">天候狀態同步失敗，到「資訊 → 切換身分」重新加入試試</div>}
+      {error && <div class="sync-error" role="status">天候狀態同步失敗，到「資訊 → 設定」離開後重新加入試試</div>}
+      {header}
       <main class="app-main">{view}</main>
       {route.tab === 'place' && (
         <PlaceDetail place={trip.places[route.placeId]} onClose={() => (history.length > 1 ? history.back() : (location.hash = '#/itinerary'))} />
@@ -60,8 +83,44 @@ function TripApp({ session, route, onLeave }: { session: Session; route: Route; 
 }
 
 export function App() {
-  const [session, setSession] = useSession();
+  const s = useSessions();
   const [route] = useRoute();
-  if (!session) return <JoinView onJoined={setSession} join={joinTrip} />;
-  return <TripApp session={session} route={route} onLeave={() => setSession(null)} />;
+  const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    if (s.store.sessions.length === 0) return;
+    void pruneStore(s.store, currentUid).then((next) => next !== s.store && s.replace(next));
+  }, []);
+
+  if (!s.current || adding) {
+    return (
+      <JoinView
+        onJoined={(session) => {
+          s.add(session);
+          setAdding(false);
+          location.hash = '#/today';
+        }}
+        join={joinTrip}
+        onCancel={s.current ? () => setAdding(false) : undefined}
+      />
+    );
+  }
+  const session = s.current;
+  return (
+    <TripApp
+      key={session.tripId}
+      session={session}
+      store={s.store}
+      route={route}
+      onSwitch={(tripId) => {
+        s.switchTo(tripId);
+        location.hash = '#/today';
+      }}
+      onAdd={() => setAdding(true)}
+      onLeft={() => {
+        s.remove(session.tripId);
+        setAdding(true);
+      }}
+    />
+  );
 }

@@ -1,12 +1,39 @@
-import { nz2027 } from './nz-2027';
 import type { Trip } from './types';
 
-const trips: Trip[] = [nz2027];
+/**
+ * The always-bundled list of trips: just enough to route an invite code and draw the
+ * trip switcher. Each trip's full data is a separate chunk loaded on first use.
+ */
+export type TripEntry = {
+  id: string;
+  invitePrefix: string;
+  title: string;
+  emoji: string;
+  startDate: string;
+  endDate: string;
+  load(): Promise<Trip>;
+};
 
-export function getTrip(tripId: string): Trip | undefined {
-  return trips.find((t) => t.id === tripId);
+export const tripIndex: TripEntry[] = [
+  {
+    id: 'nz-2027',
+    invitePrefix: 'NZ27',
+    title: '紐西蘭南島自駕 2027',
+    emoji: '🇳🇿',
+    startDate: '2027-03-26',
+    endDate: '2027-04-05',
+    load: () => import('./nz-2027').then((m) => m.nz2027),
+  },
+];
+
+export function tripEntry(tripId: string): TripEntry | undefined {
+  return tripIndex.find((t) => t.id === tripId);
 }
 
 export function tripIdForInvitePrefix(prefix: string): string | undefined {
-  return trips.find((t) => t.invitePrefix === prefix.toUpperCase())?.id;
+  return tripIndex.find((t) => t.invitePrefix === prefix.toUpperCase())?.id;
+}
+
+export async function loadTrip(tripId: string): Promise<Trip | undefined> {
+  return tripEntry(tripId)?.load();
 }

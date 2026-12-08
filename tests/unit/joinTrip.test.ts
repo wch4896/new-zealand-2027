@@ -1,4 +1,4 @@
-import { createJoin, JoinError, type JoinDeps } from '../../src/features/join/joinTrip';
+import { createJoin, createLeave, JoinError, type JoinDeps } from '../../src/features/join/joinTrip';
 
 const denied = Object.assign(new Error('denied'), { code: 'permission-denied' });
 
@@ -48,4 +48,17 @@ test('a hanging sign-in times out as offline', async () => {
 test('a hanging member read times out as offline', async () => {
   const { deps } = fakeServer({ readMember: () => new Promise(() => {}) });
   await expect(createJoin(deps)('NZ27-KIWI', 'paul')).rejects.toEqual(new JoinError('offline'));
+});
+
+describe('leaving a trip', () => {
+  const s = { tripId: 'nz-2027', memberId: 'paul', uid: 'u1' };
+  test('deletes this device’s registration for that trip only', async () => {
+    const deleteMember = vi.fn().mockResolvedValue(undefined);
+    await createLeave({ deleteMember, timeoutMs: 50 })(s);
+    expect(deleteMember).toHaveBeenCalledWith('nz-2027', 'u1');
+  });
+  test('an unconfirmed delete is reported, so the trip is not dropped locally', async () => {
+    const leave = createLeave({ deleteMember: () => new Promise(() => {}), timeoutMs: 50 });
+    await expect(leave(s)).rejects.toEqual(new JoinError('offline'));
+  });
 });

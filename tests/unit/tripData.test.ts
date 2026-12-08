@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { nz2027 } from '../../src/trips/nz-2027';
 import { validateTrip } from '../../src/trips/validate';
-import { getTrip, tripIdForInvitePrefix } from '../../src/trips/registry';
+import { tripIdForInvitePrefix } from '../../src/trips/registry';
 
 test('nz-2027 passes validation', () => expect(validateTrip(nz2027)).toEqual([]));
 
@@ -60,8 +60,6 @@ test.skipIf(!existsSync(resolve(__dirname, '../../private/nz-2027.details.json')
 
 test('invite prefix maps to trip', () => {
   expect(tripIdForInvitePrefix('NZ27')).toBe('nz-2027');
-  expect(getTrip('nz-2027')).toBe(nz2027);
-  expect(getTrip('nope')).toBeUndefined();
 });
 
 test('every member is on exactly one flight group', () => {

@@ -9,12 +9,12 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { cert, initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { getTrip, tripIdForInvitePrefix } from '../src/trips/registry';
+import { loadTrip, tripIdForInvitePrefix } from '../src/trips/registry';
 
 const { values } = parseArgs({ options: { trip: { type: 'string' }, emulator: { type: 'boolean', default: false }, project: { type: 'string' }, file: { type: 'string' } } });
 const tripId = values.trip;
 if (!tripId) throw new Error('usage: npm run seed -- --trip <tripId> [--emulator] [--project <id>]');
-const trip = getTrip(tripId);
+const trip = await loadTrip(tripId);
 if (!trip) throw new Error(`unknown trip ${tripId}`);
 
 const file = values.file ? resolve(values.file) : resolve('private', `${tripId}.details.json`);

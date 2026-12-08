@@ -1,13 +1,16 @@
-import type { Session } from './session';
+import { type SessionStore, withoutTrip } from './session';
 
 /**
- * The saved session is only usable while the anonymous auth account it was made with
- * still exists (iOS may evict IndexedDB but keep localStorage). Errors keep the session.
+ * Saved trips are only usable while the anonymous account they were joined with
+ * still exists (iOS may evict IndexedDB but keep localStorage). An auth error keeps everything.
  */
-export async function sessionStillValid(session: Session, currentUid: () => Promise<string | null>): Promise<boolean> {
+export async function pruneStore(store: SessionStore, currentUid: () => Promise<string | null>): Promise<SessionStore> {
+  let uid: string | null;
   try {
-    return (await currentUid()) === session.uid;
+    uid = await currentUid();
   } catch {
-    return true;
+    return store;
   }
+  const stale = store.sessions.filter((s) => s.uid !== uid);
+  return stale.reduce((st, s) => withoutTrip(st, s.tripId), store);
 }

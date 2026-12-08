@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { useOnline } from '../../lib/useOnline';
 import { parseInviteCode, type Session } from '../../lib/session';
-import { getTrip } from '../../trips/registry';
+import { tripEntry } from '../../trips/registry';
+import { useTrip } from '../../trips/useTrip';
 import type { MemberId } from '../../trips/types';
 import { JoinError } from './joinTrip';
 import './join.css';
@@ -9,6 +10,8 @@ import './join.css';
 type Props = {
   onJoined(session: Session): void;
   join(code: string, memberId: MemberId): Promise<Session>;
+  /** Present when the device already has another trip to go back to. */
+  onCancel?(): void;
 };
 
 const MESSAGES: Record<JoinError['kind'], string> = {
@@ -17,14 +20,16 @@ const MESSAGES: Record<JoinError['kind'], string> = {
   unknown: '出了點問題，再試一次',
 };
 
-export function JoinView({ onJoined, join }: Props) {
+export function JoinView({ onJoined, join, onCancel }: Props) {
   const online = useOnline();
   const [input, setInput] = useState('');
   const [parsed, setParsed] = useState<{ tripId: string; code: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<MemberId | null>(null);
 
-  const trip = parsed ? getTrip(parsed.tripId) : undefined;
+  const tripState = useTrip(parsed?.tripId);
+  const trip = parsed && tripState.status === 'ready' ? tripState.trip : undefined;
+  const entry = parsed ? tripEntry(parsed.tripId) : undefined;
 
   function next(e: Event) {
     e.preventDefault();
@@ -62,9 +67,16 @@ export function JoinView({ onJoined, join }: Props) {
         </svg>
         <div class="join-car">🚙</div>
       </div>
-      <h1 class="join-title">{trip ? trip.title : '旅伴'}</h1>
+      <h1 class="join-title">{entry ? `${entry.emoji} ${entry.title}` : '旅伴'}</h1>
 
-      {!parsed || !trip ? (
+      {parsed && !trip ? (
+        <p class="join-note" role="status">
+          {tripState.status === 'error' ? '載入旅程失敗，請確認網路後再試' : '載入旅程中…'}
+          {tripState.status === 'error' && (
+            <button type="button" class="join-cancel" onClick={() => setParsed(null)}>重新輸入</button>
+          )}
+        </p>
+      ) : !parsed || !trip ? (
         <form class="join-form" onSubmit={next}>
           <label for="invite">邀請碼</label>
           <input
@@ -78,6 +90,9 @@ export function JoinView({ onJoined, join }: Props) {
           {!online && <p class="join-note">第一次加入需要網路</p>}
           {error && <p class="join-error" role="alert">{error}</p>}
           <button type="submit" disabled={!online}>下一步</button>
+          {onCancel && (
+            <button type="button" class="join-cancel" onClick={onCancel}>返回</button>
+          )}
         </form>
       ) : (
         <section class="join-members">

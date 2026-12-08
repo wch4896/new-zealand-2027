@@ -36,7 +36,9 @@ service cloud.firestore {
           && request.resource.data.memberId
                in get(/databases/$(database)/documents/trips/$(tripId)).data.memberIds
           && request.resource.data.joinedAt == request.time;
-        allow update, delete: if false;
+        // Leaving a trip (or switching who you are) deletes only your own registration.
+        allow delete: if request.auth != null && request.auth.uid == uid;
+        allow update: if false;
       }
 
       match /activityStatus/{activityId} {

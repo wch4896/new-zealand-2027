@@ -15,3 +15,4 @@
 .join-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .join-member { background: var(--member, var(--color-navy)); display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; }
 .join-emoji { font-size: 22px; }
+.join-form button.join-cancel { background: transparent; color: var(--text-sub); }
