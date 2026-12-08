@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -54,13 +55,14 @@ jobs:
           channelId: live
 
       - name: Deploy Firestore rules and trip details
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        # Also on same-repo PRs: rules and invite codes are idempotent and already tested above.
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx firebase deploy --only firestore:rules,firestore:indexes --project "$PROJECT_ID" --non-interactive
+          npx tsx scripts/deploy-rules.ts --project "$PROJECT_ID"
           # Invite codes and booking details for every trip (private/<tripId>.details.json)
           for f in private/*.details.json; do
             trip="$(basename "$f" .details.json)"
