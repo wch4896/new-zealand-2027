@@ -69,3 +69,34 @@ test('every member is on exactly one flight group', () => {
   expect(nz2027.flights.find((g) => g.memberIds.includes('paul'))?.id).toBe('sin');
   expect(nz2027.flights.find((g) => g.memberIds.includes('misky'))?.id).toBe('tpe');
 });
+
+describe('nz-2027 content carried over from the original page', () => {
+  it('gives every place an introduction and every restaurant must-try dishes', () => {
+    const missing = Object.values(nz2027.places).filter((p) => !p.summary).map((p) => p.id);
+    expect(missing).toEqual([]);
+    const noDishes = Object.values(nz2027.places).filter((p) => p.kind === 'food' && !p.menu?.mustTry.length).map((p) => p.id);
+    expect(noDishes).toEqual([]);
+  });
+
+  it('describes every stay', () => {
+    expect(Object.values(nz2027.stays).filter((s) => !s.summary || !s.title).map((s) => s.id)).toEqual([]);
+  });
+});
+
+test('every 30-second intro belongs to a real place', () => {
+  const withIntro = Object.values(nz2027.places).filter((p) => p.highlights?.length);
+  expect(withIntro.length).toBeGreaterThanOrEqual(25);
+  for (const p of withIntro) expect(p.highlights!.length, p.id).toBeGreaterThanOrEqual(3);
+});
+
+test('every place photo ships with the app and credits an open licence', () => {
+  const withPhoto = Object.values(nz2027.places).filter((p) => p.images?.length);
+  expect(withPhoto.length).toBeGreaterThanOrEqual(50);
+  for (const p of withPhoto) {
+    for (const img of p.images!) {
+      expect(existsSync(resolve('public', img.src.replace(/^\//, ''))), img.src).toBe(true);
+      expect(img.author, p.id).toBeTruthy();
+      expect(img.license, p.id).toMatch(/^(CC BY|CC0|Public domain|PD)/i);
+    }
+  }
+});

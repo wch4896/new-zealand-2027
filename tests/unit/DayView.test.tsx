@@ -6,7 +6,7 @@ const day = (id: string) => nz2027.days.find((d) => d.id === id)!;
 
 test('tentative items carry a 待定 tag', () => {
   render(<DayView trip={nz2027} day={day('d5')} statuses={{}} />);
-  const item = screen.getByText('蒂阿瑙螢火蟲洞').closest('li')!;
+  const item = screen.getAllByText('蒂阿瑙螢火蟲洞')[0].closest('li')!;
   expect(within(item).getByText('待定')).toBeTruthy();
 });
 
@@ -21,7 +21,7 @@ test('a superseded slot is struck through with its reason', () => {
     <DayView trip={nz2027} day={day('d2')} statuses={{ glacier: { status: 'rescheduled', slotId: 'glacier-2', updatedBy: 'paul', updatedAt: new Date(0) } }} />,
   );
   const item = screen.getByText('冰川直升機健行').closest('li')!;
-  expect(item.className).toContain('is-superseded');
+  expect(item.className).toContain('is-muted');
   expect(within(item).getByText('已改期')).toBeTruthy();
 });
 
@@ -30,5 +30,5 @@ test('food recommendations show must-try dishes', () => {
   const withMenu = d.food.map((id) => nz2027.places[id]).find((p) => p.menu?.mustTry.length);
   if (!withMenu) return;
   render(<DayView trip={nz2027} day={d} statuses={{}} />);
-  expect(screen.getByText(new RegExp(withMenu.menu!.mustTry[0]))).toBeTruthy();
+  expect(screen.getAllByText(new RegExp(withMenu.menu!.mustTry[0])).length).toBeGreaterThan(0);
 });

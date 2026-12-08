@@ -1,12 +1,11 @@
 import { useState } from 'preact/hooks';
 import { tripEntry, tripIndex } from '../trips/registry';
-import type { MemberId } from '../trips/types';
 
 const KEY = 'tripmate.sessions.v2';
 const LEGACY_KEY = 'tripmate.session.v1';
 
-/** This device's membership in one trip. */
-export type Session = { tripId: string; memberId: MemberId; uid: string };
+/** A device's place in one trip: the anonymous account and the name the person typed. */
+export type Session = { tripId: string; name: string; uid: string };
 /** Every trip this device has joined, and which one is on screen. */
 export type SessionStore = { sessions: Session[]; current?: string };
 
@@ -24,18 +23,21 @@ export function parseInviteCode(input: string): { tripId: string; code: string }
   return entry && rest >= 2 && rest <= 12 ? { tripId: entry.id, code } : null;
 }
 
-const isSession = (s: unknown): s is Session =>
-  !!s &&
-  typeof s === 'object' &&
-  typeof (s as Session).tripId === 'string' &&
-  typeof (s as Session).memberId === 'string' &&
-  typeof (s as Session).uid === 'string';
+type Stored = { tripId?: unknown; uid?: unknown; name?: unknown; memberId?: unknown };
+
+/** Older sessions stored a picked memberId instead of a typed name. */
+function toSession(raw: unknown): Session | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { tripId, uid, name, memberId } = raw as Stored;
+  if (typeof tripId !== 'string' || typeof uid !== 'string') return null;
+  const n = typeof name === 'string' ? name : typeof memberId === 'string' ? memberId.charAt(0).toUpperCase() + memberId.slice(1) : '';
+  return n ? { tripId, name: n, uid } : null;
+}
 
 function normalize(raw: { sessions?: unknown; current?: unknown }): SessionStore {
   const sessions = (Array.isArray(raw.sessions) ? raw.sessions : [])
-    .filter(isSession)
-    .filter((s) => tripEntry(s.tripId))
-    .map(({ tripId, memberId, uid }) => ({ tripId, memberId, uid }));
+    .map(toSession)
+    .filter((s): s is Session => s !== null && !!tripEntry(s.tripId));
   const current = sessions.find((s) => s.tripId === raw.current)?.tripId ?? sessions.at(-1)?.tripId;
   return current ? { sessions, current } : { sessions };
 }

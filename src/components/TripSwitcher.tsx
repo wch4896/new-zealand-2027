@@ -12,12 +12,13 @@ export function TripSwitcher({ store, onSwitch, onAdd }: Props) {
   const [open, setOpen] = useState(false);
   const current = store.current ? tripEntry(store.current) : undefined;
   const known = store.sessions.map((s) => tripEntry(s.tripId)).filter((e) => e !== undefined);
-  const title = current ? `${current.emoji} ${current.title}` : '旅程';
+  const title = current ? current.title : '旅程';
   return (
     <>
       <button type="button" class="trip-switcher" aria-label={`切換旅程，目前：${title}`} onClick={() => setOpen(true)}>
+        <span class="trip-switcher-flag" aria-hidden="true">{current?.emoji ?? '🧭'}</span>
         <span class="trip-switcher-title">{title}</span>
-        <span aria-hidden="true">▾</span>
+        <span class="trip-switcher-caret" aria-hidden="true">▾</span>
       </button>
       <Sheet open={open} title="我的旅程" onClose={() => setOpen(false)}>
         <ul class="trip-list">

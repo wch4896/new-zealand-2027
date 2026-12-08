@@ -20,7 +20,7 @@ export default defineConfig({
         scope: '/',
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webp}'],
         navigateFallback: '/index.html',
         runtimeCaching: [
           {

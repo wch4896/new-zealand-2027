@@ -25,6 +25,9 @@ export interface Place {
   lng: number;
   mapsQuery: string;
   summary?: string;
+  /** Google Maps rating as shown on the original trip page. */
+  rating?: { score: number; count: string };
+  tags?: string[];
   highlights?: string[];
   funFact?: string;
   longIntro?: string;
@@ -87,6 +90,10 @@ export interface Stay {
   bedrooms?: number;
   status: 'booked' | 'pending';
   note?: string;
+  title?: string;
+  subtitle?: string;
+  summary?: string;
+  address?: string;
 }
 
 export interface FlightLeg { flightNo: string; from: string; to: string; depart: string; arrive: string; note?: string }

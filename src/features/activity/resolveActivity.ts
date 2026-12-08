@@ -1,10 +1,12 @@
-import type { Activity, MemberId } from '../../trips/types';
+import type { Activity } from '../../trips/types';
 
 export type ActivityStatusDoc = {
   status: 'booked' | 'rescheduled' | 'done' | 'cancelled';
   slotId?: string;
   note?: string;
-  updatedBy: MemberId;
+  /** uid of whoever changed it (a memberId on statuses written before names were typed). */
+  updatedBy: string;
+  byName?: string;
   updatedAt: Date;
 };
 

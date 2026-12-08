@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { DayId, PlaceId } from './trips/types';
 
+export type ExploreKind = 'spot' | 'food' | 'stay';
+const KINDS: ExploreKind[] = ['spot', 'food', 'stay'];
+
 export type Route =
   | { tab: 'today' }
   | { tab: 'itinerary'; dayId?: DayId }
+  | { tab: 'explore'; kind: ExploreKind }
   | { tab: 'us' }
   | { tab: 'info' }
   | { tab: 'place'; placeId: PlaceId };
@@ -21,6 +25,9 @@ export function parseHash(hash: string): Route {
     case 'itinerary':
       if (arg === undefined) return { tab: 'itinerary' };
       return /^d\d+$/.test(arg) ? { tab: 'itinerary', dayId: arg as DayId } : { tab: 'today' };
+    case 'explore':
+      if (arg === undefined) return { tab: 'explore', kind: 'spot' };
+      return (KINDS as string[]).includes(arg) ? { tab: 'explore', kind: arg as ExploreKind } : { tab: 'today' };
     case 'place':
       return arg && SEG.test(arg) ? { tab: 'place', placeId: arg } : { tab: 'today' };
     default:
@@ -34,6 +41,8 @@ export function toHash(r: Route): string {
       return r.dayId ? `#/itinerary/${r.dayId}` : '#/itinerary';
     case 'place':
       return `#/place/${r.placeId}`;
+    case 'explore':
+      return `#/explore/${r.kind}`;
     default:
       return `#/${r.tab}`;
   }

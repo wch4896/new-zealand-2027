@@ -14,11 +14,19 @@ test('offline first open explains that joining needs network', () => {
   expect((screen.getByRole('button', { name: '下一步' }) as HTMLButtonElement).disabled).toBe(true);
 });
 
-test('valid code shows the five members', async () => {
-  render(<JoinView onJoined={() => {}} join={vi.fn()} />);
-  fireEvent.input(screen.getByLabelText('邀請碼'), { target: { value: 'nz27-kiwi' } });
+async function enterCode(code: string) {
+  fireEvent.input(screen.getByLabelText('邀請碼'), { target: { value: code } });
   fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-  for (const n of ['Paul', 'Misky', 'Mason', 'Mickey', 'Charlie']) expect(await screen.findByRole('button', { name: new RegExp(n) })).toBeTruthy();
+}
+async function enterName(name: string) {
+  fireEvent.input(await screen.findByLabelText('你的名字'), { target: { value: name } });
+  fireEvent.click(screen.getByRole('button', { name: '加入旅程' }));
+}
+
+test('valid code asks for your name', async () => {
+  render(<JoinView onJoined={() => {}} join={vi.fn()} />);
+  await enterCode('nz27-kiwi');
+  expect(await screen.findByLabelText('你的名字')).toBeTruthy();
 });
 
 test('unknown code is rejected before network', () => {
@@ -33,20 +41,18 @@ test('unknown code is rejected before network', () => {
 test('server-rejected code shows an error', async () => {
   const join = vi.fn().mockRejectedValue(new JoinError('bad-code'));
   render(<JoinView onJoined={() => {}} join={join} />);
-  fireEvent.input(screen.getByLabelText('邀請碼'), { target: { value: 'NZ27-WRONG' } });
-  fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-  fireEvent.click(await screen.findByRole('button', { name: /Paul/ }));
+  await enterCode('NZ27-WRONG');
+  await enterName('Paul');
   await waitFor(() => expect(screen.getByText('邀請碼不正確')).toBeTruthy());
-  expect(join).toHaveBeenCalledWith('NZ27WRONG', 'paul');
+  expect(join).toHaveBeenCalledWith('NZ27WRONG', 'Paul');
 });
 
 test('successful join reports the session', async () => {
-  const session = { tripId: 'nz-2027', memberId: 'misky', uid: 'u1' };
+  const session = { tripId: 'nz-2027', name: 'Misky', uid: 'u1' };
   const onJoined = vi.fn();
   render(<JoinView onJoined={onJoined} join={vi.fn().mockResolvedValue(session)} />);
-  fireEvent.input(screen.getByLabelText('邀請碼'), { target: { value: 'NZ27-KIWI' } });
-  fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-  fireEvent.click(await screen.findByRole('button', { name: /Misky/ }));
+  await enterCode('NZ27-KIWI');
+  await enterName('Misky');
   await waitFor(() => expect(onJoined).toHaveBeenCalledWith(session));
 });
 

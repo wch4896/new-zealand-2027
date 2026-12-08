@@ -1,4 +1,5 @@
 import type { Stay } from '../types';
+import { stayContent } from './content';
 
 const list: Stay[] = [
   { id: 'stay-hokitika', placeId: 'hokitika', city: 'Hokitika', dayIds: ['d1'], checkIn: '15:00', checkOut: '10:00', platform: 'Airbnb', bedrooms: 5, status: 'booked' },
@@ -10,4 +11,4 @@ const list: Stay[] = [
   { id: 'stay-fairlie', placeId: 'fairlie', city: 'Fairlie', dayIds: ['d10'], checkIn: '15:00', checkOut: '10:00', platform: 'Airbnb', bedrooms: 3, status: 'booked', note: '離特卡波湖約 30 分鐘車程' },
 ];
 
-export const stays: Record<string, Stay> = Object.fromEntries(list.map((s) => [s.id, s]));
+export const stays: Record<string, Stay> = Object.fromEntries(list.map((s) => [s.id, { ...s, ...stayContent[s.id] }]));
