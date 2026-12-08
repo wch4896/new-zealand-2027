@@ -6,14 +6,17 @@ const other = { tripId: 'nz-2027-b', memberId: 'misky', uid: 'u1' };
 
 beforeEach(() => localStorage.clear());
 
-test('parses and normalizes an invite code', () => {
-  expect(parseInviteCode(' nz27-kiwi ')).toEqual({ tripId: 'nz-2027', code: 'NZ27-KIWI' });
+test('invite codes ignore case, spaces and dashes', () => {
+  for (const input of [' nz27pp ', 'NZ27PP', 'NZ27-PP', 'nz27 pp']) {
+    expect(parseInviteCode(input)).toEqual({ tripId: 'nz-2027', code: 'NZ27PP' });
+  }
+  expect(parseInviteCode('NZ27-R7HLSL')).toEqual({ tripId: 'nz-2027', code: 'NZ27R7HLSL' });
 });
-test('rejects unknown prefix and malformed codes', () => {
-  expect(parseInviteCode('XX99-KIWI')).toBeNull();
+test('rejects unknown prefixes, a bare prefix and odd characters', () => {
+  expect(parseInviteCode('XX99PP')).toBeNull();
   expect(parseInviteCode('NZ27')).toBeNull();
-  expect(parseInviteCode('NZ27-AB')).toBeNull();
-  expect(parseInviteCode('NZ27-KI WI')).toBeNull();
+  expect(parseInviteCode('NZ27P')).toBeNull();
+  expect(parseInviteCode('NZ27-P!')).toBeNull();
 });
 
 test('an empty device has no trips', () => {

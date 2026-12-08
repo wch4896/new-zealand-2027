@@ -1,5 +1,5 @@
-private/*
-!private/example.details.json
+# Raw notes stay local; trip details (invite code, booking refs) are committed and seeded on deploy.
+private/notion-*.txt
 node_modules/
 dist/
 .firebase/

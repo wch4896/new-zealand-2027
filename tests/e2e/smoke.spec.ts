@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 async function join(page: Page) {
   await page.goto('/');
-  await page.getByLabel('邀請碼').fill('nz27-kiwi');
+  await page.getByLabel('邀請碼').fill('nz27kiwi');
   await page.getByRole('button', { name: '下一步' }).click();
   await page.getByRole('button', { name: /Paul/ }).click();
   await expect(page.getByRole('link', { name: /今天/ })).toHaveAttribute('aria-current', 'page');

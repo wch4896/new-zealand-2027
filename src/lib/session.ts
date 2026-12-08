@@ -1,22 +1,27 @@
 import { useState } from 'preact/hooks';
-import { tripEntry, tripIdForInvitePrefix } from '../trips/registry';
+import { tripEntry, tripIndex } from '../trips/registry';
 import type { MemberId } from '../trips/types';
 
 const KEY = 'tripmate.sessions.v2';
 const LEGACY_KEY = 'tripmate.session.v1';
-const CODE = /^([A-Z0-9]+)-([A-Z0-9]{4,12})$/;
 
 /** This device's membership in one trip. */
 export type Session = { tripId: string; memberId: MemberId; uid: string };
 /** Every trip this device has joined, and which one is on screen. */
 export type SessionStore = { sessions: Session[]; current?: string };
 
+/**
+ * An invite code is a trip's prefix plus 2–12 letters/digits. Case, spaces and dashes are
+ * ignored, so "nz27-pp" and "NZ27PP" are the same code; the canonical form has neither.
+ */
 export function parseInviteCode(input: string): { tripId: string; code: string } | null {
-  const code = input.trim().toUpperCase();
-  const m = CODE.exec(code);
-  if (!m) return null;
-  const tripId = tripIdForInvitePrefix(m[1]);
-  return tripId ? { tripId, code } : null;
+  const code = input.toUpperCase().replace(/[\s-]/g, '');
+  if (!/^[A-Z0-9]+$/.test(code)) return null;
+  const entry = tripIndex
+    .filter((t) => code.startsWith(t.invitePrefix))
+    .sort((a, b) => b.invitePrefix.length - a.invitePrefix.length)[0];
+  const rest = entry ? code.length - entry.invitePrefix.length : 0;
+  return entry && rest >= 2 && rest <= 12 ? { tripId: entry.id, code } : null;
 }
 
 const isSession = (s: unknown): s is Session =>

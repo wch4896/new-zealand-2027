@@ -9,7 +9,8 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { cert, initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { loadTrip, tripIdForInvitePrefix } from '../src/trips/registry';
+import { parseInviteCode } from '../src/lib/session';
+import { loadTrip } from '../src/trips/registry';
 
 const { values } = parseArgs({ options: { trip: { type: 'string' }, emulator: { type: 'boolean', default: false }, project: { type: 'string' }, file: { type: 'string' } } });
 const tripId = values.trip;
@@ -19,11 +20,11 @@ if (!trip) throw new Error(`unknown trip ${tripId}`);
 
 const file = values.file ? resolve(values.file) : resolve('private', `${tripId}.details.json`);
 const { joinCode: rawCode, ...details } = JSON.parse(readFileSync(file, 'utf8')) as { joinCode?: string } & Record<string, unknown>;
-const joinCode = rawCode?.trim().toUpperCase();
-const m = joinCode ? /^([A-Z0-9]+)-([A-Z0-9]{4,12})$/.exec(joinCode) : null;
-if (!m || tripIdForInvitePrefix(m[1]) !== tripId) {
-  throw new Error(`${file}: joinCode must look like ${trip.invitePrefix}-XXXX (4–12 letters/digits)`);
+const parsed = rawCode ? parseInviteCode(rawCode) : null;
+if (!parsed || parsed.tripId !== tripId) {
+  throw new Error(`${file}: joinCode must start with ${trip.invitePrefix} followed by 2–12 letters/digits`);
 }
+const joinCode = parsed.code;
 
 if (values.emulator) process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';
 const projectId = values.project ?? (values.emulator ? 'demo-nz-2027' : process.env.GCLOUD_PROJECT);
@@ -38,4 +39,4 @@ const db = getFirestore();
 await db.doc(`trips/${tripId}`).set({ memberIds: trip.members.map((x) => x.id), adminMemberIds: ['paul'] }, { merge: true });
 await db.doc(`trips/${tripId}/private/joinCode`).set({ code: joinCode });
 await db.doc(`trips/${tripId}/private/details`).set(details);
-console.log(`seeded trips/${tripId} (${values.emulator ? 'emulator' : projectId}); join code ${m[1]}-${'•'.repeat(m[2].length)}`);
+console.log(`seeded trips/${tripId} (${values.emulator ? 'emulator' : projectId}); join code ${trip.invitePrefix}${'•'.repeat(joinCode.length - trip.invitePrefix.length)}`);

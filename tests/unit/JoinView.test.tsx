@@ -37,7 +37,7 @@ test('server-rejected code shows an error', async () => {
   fireEvent.click(screen.getByRole('button', { name: '下一步' }));
   fireEvent.click(await screen.findByRole('button', { name: /Paul/ }));
   await waitFor(() => expect(screen.getByText('邀請碼不正確')).toBeTruthy());
-  expect(join).toHaveBeenCalledWith('NZ27-WRONG', 'paul');
+  expect(join).toHaveBeenCalledWith('NZ27WRONG', 'paul');
 });
 
 test('successful join reports the session', async () => {

@@ -37,28 +37,12 @@ GitHub repo → **Settings** → **Secrets and variables** → **Actions** → *
 
 > 這把金鑰權限很大，外流就等於把整個專案交出去。只放在 GitHub secret 和你自己的電腦。
 
-## 5. 寫入私密資料與邀請碼（seed）
+## 5. 邀請碼與私密資料
 
-1. 複製範本：`cp private/example.details.json private/nz-2027.details.json`（`private/` 已被 git 忽略）。
-2. 填入：
-   - `joinCode`：邀請碼，格式 `NZ27-` 加 4–12 個英數字，例如 `NZ27-KIA0RA`。朋友加入時輸入這個。
-   - `flightPnr.sin`：機票訂位代號。
-   - `stays.<住宿 id>`：地址、房東、入住說明（門鎖密碼等）、訂房代號。住宿 id 見 `src/trips/nz-2027/stays.ts`。
-   - `activities.<活動 id>`：活動預訂代號與備註。
-   - `car.bookingRef`：租車訂單號。
-3. 執行：
+每趟旅程一個檔案：`private/<旅程 id>.details.json`（格式見 `private/example.details.json`），放在 repo 裡（repo 是私人的），**每次部署時自動寫進資料庫**，不用另外操作。這些內容不會打包進網頁，要用邀請碼登入後才讀得到。
 
-   ```bash
-   GOOGLE_APPLICATION_CREDENTIALS=~/keys/nz-2027-sa.json npm run seed -- --trip nz-2027 --project <你的專案 ID>
-   ```
-
-   之後要改地址或代號，改完 JSON 再跑一次即可。換邀請碼也是同樣做法；已加入的人不受影響。
-
-### 不想在自己電腦執行？用 GitHub 按鈕寫入
-
-1. 把整份 `nz-2027.details.json` 內容存成 GitHub secret **`PRIVATE_DETAILS_NZ_2027`**。
-2. GitHub → **Actions** → **Seed private data** → **Run workflow**。
-   （這個按鈕要等分支合併進 `main` 之後才會出現。）
+- `joinCode`：邀請碼，旅程開頭加 2–12 個英數字，例如 `NZ27PP`（大小寫、橫線都不影響）。
+- 其他欄位：訂位代號、房東、地址、入住說明等，想改直接跟 Claude 說。
 
 ## 6. 第一次部署
 

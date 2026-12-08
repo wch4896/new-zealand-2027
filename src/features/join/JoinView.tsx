@@ -83,7 +83,7 @@ export function JoinView({ onJoined, join, onCancel }: Props) {
             id="invite"
             autoComplete="off"
             autoCapitalize="characters"
-            placeholder="NZ27-XXXX"
+            placeholder="例如 NZ27PP"
             value={input}
             onInput={(e) => setInput((e.target as HTMLInputElement).value)}
           />
