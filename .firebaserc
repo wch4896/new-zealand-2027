@@ -1,1 +1,1 @@
-{ "projects": { "default": "demo-nz-2027", "demo": "demo-nz-2027", "prod": "REPLACE-WITH-YOUR-FIREBASE-PROJECT-ID" } }
+{ "projects": { "default": "demo-nz-2027", "demo": "demo-nz-2027", "prod": "travel-app-builder-31c4d" } }
