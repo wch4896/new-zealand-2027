@@ -1,5 +1,4 @@
 import { useState } from 'preact/hooks';
-import { useGooglePhotos } from '../lib/googlePlaces';
 import type { Place } from '../trips/types';
 import { Icon } from './Icon';
 
@@ -8,15 +7,10 @@ export const TINT: Record<string, string> = {
   teanau: '#36667a', queenstown: '#6a5f8f', mtcook: '#4c6f8c', tekapo: '#2f8a9a',
 };
 
-/**
- * A place's photo: the one shipped with the app, else Google Maps' first photo when online,
- * else a calm tinted tile with an icon.
- */
+/** A place's photo, or a calm tinted tile with an icon when no open-licensed photo exists. */
 export function Photo({ place, class: cls = '', eager = false }: { place: Place; class?: string; eager?: boolean }) {
-  const own = place.images?.[0]?.src;
-  const google = useGooglePhotos(own ? undefined : place, 480);
   const [broken, setBroken] = useState(false);
-  const src = own ?? google[0]?.url;
+  const src = place.images?.[0]?.src;
   if (src && !broken) {
     return <img class={`photo ${cls}`} src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setBroken(true)} />;
   }

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icon } from '../../components/Icon';
 import { Photo } from '../../components/Photo';
-import { useGooglePhotos } from '../../lib/googlePlaces';
 import { mapsUrl, placeVisits, REGION_LABEL } from '../../trips/labels';
 import type { Place, Trip } from '../../trips/types';
 import type { Stamp } from '../stamps/passport';
@@ -13,13 +12,9 @@ type Props = { trip: Trip; place?: Place; me: { uid: string; name: string }; sta
 
 type Slide = { src: string; credit: { name: string; href?: string; license?: string } };
 
-/** Swipeable photos: Google Maps' when online and set up, else the photo shipped with the app. */
+/** Swipeable photos shipped with the app, each credited to its photographer. */
 function Gallery({ place }: { place: Place }) {
-  const google = useGooglePhotos(place);
-  const own: Slide[] = (place.images ?? []).map((i) => ({ src: i.src, credit: { name: i.author, href: i.sourceUrl, license: i.license } }));
-  const slides: Slide[] = google.length
-    ? google.slice(0, 8).map((g) => ({ src: g.url, credit: { name: g.author ? `${g.author} · Google Maps` : 'Google Maps', href: g.authorUrl } }))
-    : own;
+  const slides: Slide[] = (place.images ?? []).map((i) => ({ src: i.src, credit: { name: i.author, href: i.sourceUrl, license: i.license } }));
   const [index, setIndex] = useState(0);
   useEffect(() => setIndex(0), [place.id, slides.length]);
   if (!slides.length) return <Photo place={place} eager />;

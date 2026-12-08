@@ -35,9 +35,6 @@ jobs:
       - run: npm test
       - run: npm run test:rules
       - run: npm run build
-        env:
-          # Browser key for Google Maps place photos, restricted to this site; optional.
-          VITE_GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
 
       - name: Deploy preview channel
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
