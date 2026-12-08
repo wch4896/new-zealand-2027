@@ -13,7 +13,7 @@ GitHub → 這個 repo → **Settings** → 最下面 **Danger Zone** → **Chan
 1. 到 <https://console.firebase.google.com> → **新增專案**，名稱用通用的，例如 `travel-app-builder`（之後每趟旅程共用同一個專案與網址）。Google Analytics 可以關掉。方案維持 **Spark（免費）**。
 2. 專案首頁 → **</>（新增網頁應用程式）** → 取個名字 → **不用**勾 Firebase Hosting（之後由 GitHub Actions 部署）。畫面會出現一段 `firebaseConfig`，先留著。
 3. 左側 **Authentication** → **開始使用** → **登入方式** → 啟用 **匿名**。
-4. 左側 **Firestore Database** → **建立資料庫** → 地區選 **`australia-southeast1`（雪梨）** → 以**正式版模式**開始（規則會由部署自動覆蓋）。
+4. 左側 **Firestore Database** → **建立資料庫** → 地區選 **`asia-east1`（台灣）**（建立後不能改；app 離線優先，機房遠近影響很小，選平常最常在的地方） → 以**正式版模式**開始（規則會由部署自動覆蓋）。
 5. 把專案 ID 填進 `.firebaserc` 的 `prod`（取代 `REPLACE-WITH-YOUR-FIREBASE-PROJECT-ID`）。
 
 ## 3. 把網頁設定存成 GitHub secrets
