@@ -1,5 +1,7 @@
 import type { Menu, Place, RegionId } from '../types';
 import { placeContent } from './content';
+import { images } from './images';
+import { intros } from './intros';
 
 type Extra = Partial<Pick<Place, 'menu' | 'summary' | 'weatherUrl'>>;
 
@@ -147,11 +149,9 @@ const list: Place[] = [
 ];
 
 function withContent(p: Place): Place {
-  const c = placeContent[p.id];
-  if (!c) return p;
-  const { mustTry, ...rest } = c;
+  const { mustTry, ...rest } = placeContent[p.id] ?? {};
   const menu = p.menu ?? (mustTry ? { mustTry } : undefined);
-  return { ...p, ...rest, ...(menu ? { menu } : {}) };
+  return { ...p, ...rest, ...intros[p.id], ...(images[p.id] ? { images: images[p.id] } : {}), ...(menu ? { menu } : {}) };
 }
 
 export const places: Record<string, Place> = Object.fromEntries(list.map((p) => [p.id, withContent(p)]));

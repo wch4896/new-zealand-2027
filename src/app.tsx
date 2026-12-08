@@ -32,6 +32,7 @@ function TripApp({ session, store, route, onSwitch, onAdd, onLeft }: TripAppProp
   const header = (
     <header class="app-header">
       <TripSwitcher store={store} onSwitch={onSwitch} onAdd={onAdd} />
+      <a class="avatar" href="#/info" aria-label={`${session.name}，旅程資訊`}>{[...session.name][0]?.toUpperCase()}</a>
     </header>
   );
 

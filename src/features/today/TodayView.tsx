@@ -1,8 +1,10 @@
 import { Icon } from '../../components/Icon';
+import { Photo } from '../../components/Photo';
 import { useNow } from '../../lib/useNow';
 import type { Session } from '../../lib/session';
 import { toHash } from '../../router';
-import type { ActivityId, Trip } from '../../trips/types';
+import { mapsUrl } from '../../trips/labels';
+import type { ActivityId, Day, Place, Trip } from '../../trips/types';
 import { ActivityStatusControl } from '../activity/ActivityStatusControl';
 import type { ActivityStatusDoc } from '../activity/resolveActivity';
 import { setActivityStatus } from '../activity/useActivityStatus';
@@ -15,30 +17,23 @@ type Props = { trip: Trip; session: Session; statuses: Record<ActivityId, Activi
 
 const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
 const md = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
+const wd = (iso: string) => WEEKDAY[new Date(`${iso}T12:00:00Z`).getUTCDay()];
 
-/** The road-trip scene from the original splash: mountains, a moving road, the van. */
-function RoadScene() {
-  return (
-    <div class="road-scene" aria-hidden="true">
-      <svg class="road-mountains" viewBox="0 0 280 70" preserveAspectRatio="none">
-        <path d="M0 70 L40 28 L70 50 L120 8 L165 46 L200 22 L240 52 L280 30 L280 70 Z" fill="currentColor" />
-        <path d="M108 19 L120 8 L132 20 L125 17 L120 23 L114 16 Z" fill="#fff" opacity=".7" />
-      </svg>
-      <div class="road-track"><div class="road-line" /></div>
-      <svg class="road-van" viewBox="0 0 48 26">
-        <rect x="2" y="6" width="40" height="13" rx="4" fill="#FF9000" />
-        <path d="M8 6 L13 1 H33 L39 6 Z" fill="#FF9000" />
-        <rect x="15" y="2.5" width="7" height="4" rx="1" fill="#002B49" />
-        <rect x="24" y="2.5" width="8" height="4" rx="1" fill="#002B49" />
-        <circle cx="12" cy="20" r="4" fill="#001C30" /><circle cx="33" cy="20" r="4" fill="#001C30" />
-        <rect x="40" y="10" width="4" height="3" rx="1" fill="#FFE5BF" />
-      </svg>
-    </div>
-  );
+/** The photo that best stands for a day: its first sight with a photo, else the destination. */
+export function dayCover(trip: Trip, day: Day): Place | undefined {
+  const ids = [...day.items.map((i) => i.placeId), ...day.routeStops.slice().reverse()];
+  const places = ids.map((id) => (id ? trip.places[id] : undefined)).filter((p): p is Place => !!p);
+  return places.find((p) => p.kind === 'spot' && p.images?.length) ?? places.find((p) => p.images?.length) ?? places[0];
 }
 
-function routeTowns(trip: Trip) {
-  return [...new Set(trip.days.map((d) => d.title.split(/\s*➔\s*/).pop()!.trim()))];
+function Hero({ place, children, compact }: { place?: Place; children: preact.ComponentChildren; compact?: boolean }) {
+  return (
+    <section class={`hero${compact ? ' hero-compact' : ''}`}>
+      {place && <Photo place={place} class="hero-photo" eager />}
+      <div class="hero-shade" />
+      <div class="hero-content">{children}</div>
+    </section>
+  );
 }
 
 export function TodayView({ trip, session, statuses }: Props) {
@@ -47,33 +42,45 @@ export function TodayView({ trip, session, statuses }: Props) {
 
   if (model.phase === 'before') {
     const totalKm = trip.days.reduce((n, d) => n + (d.driveKm ?? 0), 0);
-    const first = trip.days[0];
+    const cover = trip.places['lake-pukaki'] ?? dayCover(trip, trip.days[0]);
     return (
       <div class="today">
-        <section class="hero">
-          <RoadScene />
+        <Hero place={cover}>
           <p class="hero-kicker">Kia ora，{session.name}</p>
-          <h1 class="hero-title">還有 <span class="hero-num">{model.daysToGo}</span> 天出發</h1>
-          <p class="hero-sub">{md(trip.startDate)} 啟程 · {trip.days.length} 天 · 環島約 {totalKm.toLocaleString()} km</p>
-          <p class="hero-route">{routeTowns(trip).join(' › ')}</p>
-          <p class="hero-members">{trip.members.map((m) => m.name).join('  ·  ')}</p>
+          <h1 class="hero-title">
+            <span class="hero-num">{model.daysToGo}</span>
+            <span class="hero-unit">天後出發</span>
+          </h1>
+          <p class="hero-sub">{md(trip.startDate)}–{md(trip.endDate)} · {trip.days.length} 天 · 自駕約 {totalKm.toLocaleString()} km</p>
+        </Hero>
+
+        <section class="section">
+          <h2 class="section-title">十一天的路線</h2>
+          <div class="carousel" role="list" aria-label="每日預覽">
+            {trip.days.map((d, i) => {
+              const c = dayCover(trip, d);
+              return (
+                <a key={d.id} class="tile day-tile" href={toHash({ tab: 'itinerary', dayId: d.id })}>
+                  <span class="tile-media">
+                    {c && <Photo place={c} />}
+                    <span class="tile-badge">D{i + 1} · {md(d.date)} {wd(d.date)}</span>
+                  </span>
+                  <span class="tile-title">{d.title}</span>
+                  <span class="tile-sub">{d.driveHours ? `開車 ${d.driveHours} 小時` : '市區與機場'}</span>
+                </a>
+              );
+            })}
+          </div>
         </section>
 
-        <section class="pcard">
-          <h2 class="card-h">出發前要辦好</h2>
+        <section class="section">
+          <h2 class="section-title">出發前要辦好</h2>
           <ul class="checklist">
             {trip.checklist.map((c) => (
               <li key={c}>{c}</li>
             ))}
           </ul>
         </section>
-
-        <a class="pcard preview-card" href={toHash({ tab: 'itinerary', dayId: first.id })}>
-          <span class="time-badge"><Icon name="itinerary" size={13} /> Day 1 · {md(first.date)} {WEEKDAY[new Date(`${first.date}T12:00:00Z`).getUTCDay()]}</span>
-          <h2 class="pcard-title">{first.title}</h2>
-          {first.note && <p class="pcard-desc">{first.note}</p>}
-          <span class="link-more">看第一天行程 <Icon name="chevron" size={16} /></span>
-        </a>
       </div>
     );
   }
@@ -81,46 +88,49 @@ export function TodayView({ trip, session, statuses }: Props) {
   if (model.phase === 'after') {
     return (
       <div class="today">
-        <section class="hero">
-          <RoadScene />
-          <h1 class="hero-title">旅程結束，歡迎回家</h1>
+        <Hero place={trip.places['tekapo'] ?? dayCover(trip, trip.days[trip.days.length - 1])}>
+          <h1 class="hero-title">歡迎回家</h1>
           <p class="hero-sub">旅程回顧即將登場</p>
-        </section>
+        </Hero>
       </div>
     );
   }
 
   const { day, items, nextItem, stay } = model;
   const dayNumber = trip.days.indexOf(day) + 1;
+  const nextPlace = nextItem?.placeId ? trip.places[nextItem.placeId] : undefined;
   const weatherActivities = [
     ...new Set(items.filter((i) => i.activityId && trip.activities[i.activityId]?.weatherDependent).map((i) => i.activityId!)),
   ].map((id) => trip.activities[id]);
 
   return (
     <div class="today">
-      <section class="hero hero-compact">
-        <p class="hero-kicker">Day {dayNumber} · {md(day.date)} {WEEKDAY[new Date(`${day.date}T12:00:00Z`).getUTCDay()]}</p>
-        <h1 class="hero-title">{day.title}</h1>
+      <Hero place={dayCover(trip, day)} compact>
+        <p class="hero-kicker">Day {dayNumber} · {md(day.date)} 星期{wd(day.date)}</p>
+        <h1 class="hero-title hero-title-text">{day.title}</h1>
         <p class="hero-sub">
-          {day.driveHours && <>開車約 {day.driveHours} 小時{day.driveKm ? ` · ${day.driveKm} km` : ''}</>}
-          {day.weatherUrl && (
-            <>
-              {'  '}
-              <a href={day.weatherUrl} target="_blank" rel="noopener noreferrer">今日天氣</a>
-            </>
-          )}
+          {day.driveHours ? `開車約 ${day.driveHours} 小時${day.driveKm ? ` · ${day.driveKm} km` : ''}` : ''}
         </p>
-        {nextItem && (
-          <div class="next-up">
-            <span class="next-up-k">接下來 · {nextItem.time ?? nextItem.period}</span>
-            <strong>{nextItem.label}</strong>
-          </div>
-        )}
-      </section>
+      </Hero>
+
+      {nextItem && (
+        <section class="next-card" aria-label="接下來">
+          <p class="next-when">接下來 · {nextItem.time ?? nextItem.period}</p>
+          <p class="next-what">{nextItem.label}</p>
+          {nextPlace && (
+            <div class="next-actions">
+              <a class="btn btn-primary btn-grow" href={mapsUrl(nextPlace.mapsQuery)} target="_blank" rel="noopener noreferrer">
+                <Icon name="pin" size={18} /> 導航到 {nextPlace.name}
+              </a>
+              <a class="btn btn-secondary" href={toHash({ tab: 'place', placeId: nextPlace.id })}>介紹</a>
+            </div>
+          )}
+        </section>
+      )}
 
       {weatherActivities.map((a) => (
-        <section class="pcard weather-card" key={a.id}>
-          <h2 class="card-h"><Icon name="cloud" size={18} /> {a.name}</h2>
+        <section class="panel weather-panel" key={a.id}>
+          <h2 class="panel-title"><Icon name="cloud" size={18} /> {a.name}</h2>
           <ActivityStatusControl
             trip={trip}
             activity={a}
@@ -131,16 +141,24 @@ export function TodayView({ trip, session, statuses }: Props) {
         </section>
       ))}
 
-      <section class="pcard">
-        <h2 class="card-h">今日時間軸</h2>
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">今天的行程</h2>
+          {day.weatherUrl && (
+            <a class="text-link" href={day.weatherUrl} target="_blank" rel="noopener noreferrer"><Icon name="cloud" size={15} /> 天氣</a>
+          )}
+        </div>
         <DayItemList trip={trip} items={items} highlight={nextItem} />
-        <a class="link-more" href={toHash({ tab: 'itinerary', dayId: day.id })}>看完整介紹、備案與美食 <Icon name="chevron" size={16} /></a>
+        <a class="text-link" href={toHash({ tab: 'itinerary', dayId: day.id })}>備案與美食 <Icon name="chevron" size={15} /></a>
       </section>
 
-      {stay ? <StayCard trip={trip} stay={stay} /> : <p class="pcard">今晚搭機回家，一路順風</p>}
+      <section class="section">
+        <h2 class="section-title">今晚住哪</h2>
+        {stay ? <StayCard trip={trip} stay={stay} /> : <p class="callout">今晚搭機回家，一路順風</p>}
+      </section>
 
-      <section class="pcard">
-        <h2 class="card-h">今日路線</h2>
+      <section class="section">
+        <h2 class="section-title">今天的路線</h2>
         <RouteMap stops={day.routeStops.map((id) => trip.places[id]).filter(Boolean)} caption={day.driveKm ? `全程約 ${day.driveKm} km` : undefined} />
       </section>
     </div>

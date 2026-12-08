@@ -15,7 +15,7 @@ test('join and see today', async ({ page }) => {
 
 test('itinerary day switch', async ({ page }) => {
   await join(page);
-  await page.getByRole('navigation').getByRole('link', { name: /每日行程/ }).click();
+  await page.getByRole('navigation').getByRole('link', { name: /^行程$/ }).click();
   await page.getByRole('tab', { name: /D5/ }).click();
   await expect(page.getByText(/Te Anau/).first()).toBeVisible();
 });
@@ -59,6 +59,6 @@ test('the trip switcher shows the trip, and leaving lets you rejoin under anothe
   await page.getByLabel('你的名字').fill('Charlie');
   await page.getByRole('button', { name: '加入旅程' }).click();
   await expect(page.getByRole('link', { name: /今天/ })).toHaveAttribute('aria-current', 'page');
-  await page.getByRole('navigation').getByRole('link', { name: /資訊/ }).click();
+  await page.getByRole('link', { name: /旅程資訊/ }).click();
   await expect(page.getByText('Charlie', { exact: true })).toBeVisible();
 });

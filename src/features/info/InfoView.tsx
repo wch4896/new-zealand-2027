@@ -64,8 +64,8 @@ export function InfoView({ trip, session, onLeave }: Props) {
         </p>
       )}
 
-      <section class="pcard">
-        <h2 class="card-h"><Icon name="plane" size={18} /> 航班</h2>
+      <section class="panel">
+        <h2 class="panel-title"><Icon name="plane" size={18} /> 航班</h2>
         {groups.map((g) => (
           <div key={g.id} class="flight-group">
             <p class="flight-label">
@@ -81,8 +81,8 @@ export function InfoView({ trip, session, onLeave }: Props) {
         ))}
       </section>
 
-      <section class="pcard">
-        <h2 class="card-h"><Icon name="car" size={18} /> 租車 {trip.car.status === 'pending' && <Tag variant="tentative">待確認</Tag>}</h2>
+      <section class="panel">
+        <h2 class="panel-title"><Icon name="car" size={18} /> 租車 {trip.car.status === 'pending' && <Tag variant="tentative">待確認</Tag>}</h2>
         <p>{trip.car.company} · {trip.car.model}</p>
         <p class="muted">取車 {trip.car.pickup}<br />還車 {trip.car.dropoff}</p>
         <p class="muted">{trip.car.insurance}；{trip.car.documents}</p>
@@ -90,8 +90,8 @@ export function InfoView({ trip, session, onLeave }: Props) {
       </section>
 
       {data.activities && Object.keys(data.activities).length > 0 && (
-        <section class="pcard">
-          <h2 class="card-h">活動預訂</h2>
+        <section class="panel">
+          <h2 class="panel-title">活動預訂</h2>
           <ul class="stays">
             {Object.entries(data.activities).map(([id, a]) => (
               <li key={id}>
@@ -104,40 +104,14 @@ export function InfoView({ trip, session, onLeave }: Props) {
         </section>
       )}
 
-      <section class="pcard">
-        <h2 class="card-h">紐西蘭自駕規則</h2>
+      <section class="panel">
+        <h2 class="panel-title">紐西蘭自駕規則</h2>
         <ul class="rules">{trip.drivingRules.map((r) => <li key={r}>{r}</li>)}</ul>
       </section>
 
-      <section class="pcard">
-        <h2 class="card-h"><Icon name="bed" size={18} /> 住宿總覽</h2>
-        <ul class="stays">
-          {Object.values(trip.stays).map((s) => {
-            const p = data.stays?.[s.id];
-            const first = trip.days.find((d) => d.id === s.dayIds[0]);
-            return (
-              <li key={s.id}>
-                <p>
-                  <strong>{s.city}</strong> · {first?.date.slice(5).replace('-', '/')} 起 {nights(s.dayIds)} 晚 · {s.platform}{' '}
-                  {s.status === 'pending' && <Tag variant="tentative">等房東確認</Tag>}
-                </p>
-                <p class="muted">入住 {s.checkIn} · 退房 {s.checkOut}</p>
-                {p?.address && (
-                  <p>
-                    <a href={mapsUrl(p.address)} target="_blank" rel="noopener noreferrer">{p.address}</a>
-                  </p>
-                )}
-                {p?.host && <p class="muted">房東：{p.host}</p>}
-                {p?.checkInNotes && <p class="muted">{p.checkInNotes}</p>}
-                <Secret value={p?.bookingRef} label="訂房代號" />
-              </li>
-            );
-          })}
-        </ul>
-      </section>
 
-      <section class="pcard">
-        <h2 class="card-h"><Icon name="phone" size={18} /> 緊急電話</h2>
+      <section class="panel">
+        <h2 class="panel-title"><Icon name="phone" size={18} /> 緊急電話</h2>
         <ul class="emergency">
           {trip.emergency.map((e) => (
             <li key={e.phone}>
@@ -149,13 +123,13 @@ export function InfoView({ trip, session, onLeave }: Props) {
         </ul>
       </section>
 
-      <section class="pcard">
-        <h2 class="card-h">行前清單</h2>
+      <section class="panel">
+        <h2 class="panel-title">行前清單</h2>
         <ul class="rules">{trip.checklist.map((c) => <li key={c}>{c}</li>)}</ul>
       </section>
 
-      <section class="pcard">
-        <h2 class="card-h">你在這趟旅程的名字</h2>
+      <section class="panel">
+        <h2 class="panel-title">你在這趟旅程的名字</h2>
         <p class="me-name">{session.name}</p>
         <button type="button" class="text-btn" onClick={onLeave}>離開這趟旅程</button>
       </section>

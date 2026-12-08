@@ -3,7 +3,6 @@ import { useOnline } from '../../lib/useOnline';
 import { parseInviteCode, type Session } from '../../lib/session';
 import { tripEntry } from '../../trips/registry';
 import { JoinError } from './joinTrip';
-import './join.css';
 
 type Props = {
   onJoined(session: Session): void;
@@ -66,13 +65,8 @@ export function JoinView({ onJoined, join, onCancel }: Props) {
   return (
     <main class="join">
       <section class="join-hero">
-        <div class="join-scene" aria-hidden="true">
-          <svg viewBox="0 0 320 90" class="join-mountains" preserveAspectRatio="none">
-            <path d="M0 90 L50 38 L86 66 L150 10 L205 60 L245 30 L290 62 L320 44 L320 90 Z" fill="currentColor" />
-            <path d="M136 22 L150 10 L165 24 L157 21 L150 28 L143 20 Z" fill="#fff" opacity=".75" />
-          </svg>
-          <div class="join-road"><div class="join-road-line" /></div>
-        </div>
+        <img class="join-photo" src="/places/lake-pukaki.webp" alt="" aria-hidden="true" />
+        <div class="join-shade" aria-hidden="true" />
         <p class="join-kicker">{entry ? `${entry.emoji} ${entry.startDate.slice(0, 4)}` : 'Kia ora'}</p>
         <h1 class="join-title">{entry ? entry.title : '加入你們的旅程'}</h1>
         <p class="join-lede">{entry ? '最後一步，告訴大家你是誰。' : '輸入朋友給你的邀請碼，行程、地圖和大家的進度就會出現在這裡。'}</p>
@@ -80,7 +74,7 @@ export function JoinView({ onJoined, join, onCancel }: Props) {
 
       <section class="join-sheet">
         {!parsed ? (
-          <form class="join-form" onSubmit={next}>
+          <form key="code" class="join-form" onSubmit={next}>
             <label class="field">
               <span class="field-label">邀請碼</span>
               <input
@@ -101,7 +95,7 @@ export function JoinView({ onJoined, join, onCancel }: Props) {
             )}
           </form>
         ) : (
-          <form class="join-form" onSubmit={submit}>
+          <form key="name" class="join-form" onSubmit={submit}>
             <label class="field">
               <span class="field-label">你的名字</span>
               <input

@@ -82,3 +82,21 @@ describe('nz-2027 content carried over from the original page', () => {
     expect(Object.values(nz2027.stays).filter((s) => !s.summary || !s.title).map((s) => s.id)).toEqual([]);
   });
 });
+
+test('every 30-second intro belongs to a real place', () => {
+  const withIntro = Object.values(nz2027.places).filter((p) => p.highlights?.length);
+  expect(withIntro.length).toBeGreaterThanOrEqual(25);
+  for (const p of withIntro) expect(p.highlights!.length, p.id).toBeGreaterThanOrEqual(3);
+});
+
+test('every place photo ships with the app and credits an open licence', () => {
+  const withPhoto = Object.values(nz2027.places).filter((p) => p.images?.length);
+  expect(withPhoto.length).toBeGreaterThanOrEqual(50);
+  for (const p of withPhoto) {
+    for (const img of p.images!) {
+      expect(existsSync(resolve('public', img.src.replace(/^\//, ''))), img.src).toBe(true);
+      expect(img.author, p.id).toBeTruthy();
+      expect(img.license, p.id).toMatch(/^(CC BY|CC0|Public domain|PD)/i);
+    }
+  }
+});

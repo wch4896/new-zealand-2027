@@ -3,13 +3,14 @@ import type { ExploreKind } from '../../router';
 import { REGION_LABEL } from '../../trips/labels';
 import type { Place, RegionId, Trip } from '../../trips/types';
 import { usePrivateDetails } from '../info/usePrivateDetails';
-import { PlaceCard } from '../itinerary/PlaceCard';
+import { Icon, type IconName } from '../../components/Icon';
+import { PlaceListItem, PlaceTile } from '../itinerary/PlaceCard';
 import { StayCard } from '../stays/StayCard';
 
-const KINDS: { kind: ExploreKind; label: string }[] = [
-  { kind: 'spot', label: '精選景點' },
-  { kind: 'food', label: '老饕美食' },
-  { kind: 'stay', label: '夢幻住宿' },
+const KINDS: { kind: ExploreKind; label: string; icon: IconName }[] = [
+  { kind: 'spot', label: '景點', icon: 'explore' },
+  { kind: 'food', label: '美食', icon: 'food' },
+  { kind: 'stay', label: '住宿', icon: 'bed' },
 ];
 
 /** Places in the order the trip reaches them. */
@@ -47,26 +48,32 @@ export function ExploreView({ trip, kind }: { trip: Trip; kind: ExploreKind }) {
 
   return (
     <div class="explore">
-      <div class="segmented" role="tablist" aria-label="分類">
-        {KINDS.map((k) => (
-          <a key={k.kind} role="tab" href={`#/explore/${k.kind}`} aria-selected={k.kind === kind} onClick={() => setRegion('all')}>
-            {k.label}
-          </a>
-        ))}
+      <div class="explore-top">
+        {kind !== 'stay' && (
+          <label class="search">
+            <Icon name="search" size={18} />
+            <span class="visually-hidden">搜尋</span>
+            <input type="search" placeholder={kind === 'food' ? '搜尋餐廳或菜色' : '搜尋景點'} value={query} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
+          </label>
+        )}
+        <div class="categories" role="tablist" aria-label="分類">
+          {KINDS.map((k) => (
+            <a key={k.kind} role="tab" href={`#/explore/${k.kind}`} aria-selected={k.kind === kind} onClick={() => setRegion('all')}>
+              <Icon name={k.icon} size={22} />
+              {k.label}
+            </a>
+          ))}
+        </div>
       </div>
 
       {kind === 'stay' ? (
-        <div class="card-stack">
+        <div class="stack">
           {Object.values(trip.stays).map((s) => (
             <StayCard key={s.id} trip={trip} stay={s} address={priv.status === 'ready' ? priv.data.stays?.[s.id]?.address : undefined} />
           ))}
         </div>
       ) : (
         <>
-          <label class="search">
-            <span class="visually-hidden">搜尋</span>
-            <input type="search" placeholder={kind === 'food' ? '搜尋餐廳、必點菜色' : '搜尋景點'} value={query} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
-          </label>
           <div class="filter-row" role="group" aria-label="地區">
             <button type="button" class="filter-pill" aria-pressed={region === 'all'} onClick={() => setRegion('all')}>
               全部 ({list.length})
@@ -77,10 +84,8 @@ export function ExploreView({ trip, kind }: { trip: Trip; kind: ExploreKind }) {
               </button>
             ))}
           </div>
-          <div class="card-stack">
-            {shown.map((p) => (
-              <PlaceCard key={p.id} place={p} />
-            ))}
+          <div class={kind === 'food' ? 'list' : 'tile-grid'}>
+            {shown.map((p) => (kind === 'food' ? <PlaceListItem key={p.id} place={p} /> : <PlaceTile key={p.id} place={p} wide />))}
             {shown.length === 0 && <p class="empty">找不到符合的{kind === 'food' ? '餐廳' : '景點'}，換個關鍵字試試</p>}
           </div>
         </>

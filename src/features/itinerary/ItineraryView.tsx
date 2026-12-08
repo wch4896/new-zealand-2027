@@ -43,7 +43,8 @@ export function ItineraryView({ trip, dayId, statuses }: Props) {
               aria-current={d.id === selected.id ? 'date' : undefined}
               class={d.id === todayId ? 'is-today' : undefined}
             >
-              {Number(m)}/{Number(dd)} {wd} · D{i + 1}
+              <span class="day-strip-n">D{i + 1}</span>
+              <span>{Number(m)}/{Number(dd)} {wd}</span>
             </a>
           );
         })}
