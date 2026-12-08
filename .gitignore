@@ -7,3 +7,5 @@ dist/
 test-results/
 playwright-report/
 .superpowers/
+# Pending the owner's decision on committing trip details; until then they stay local.
+private/nz-2027.details.json
