@@ -1,4 +1,4 @@
-import { deleteDoc, doc, getDocFromServer, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, getDocFromServer, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ensureSignedIn, getDb } from '../../lib/firebase';
 import { parseInviteCode, type Session } from '../../lib/session';
 
@@ -106,16 +106,3 @@ async function confirmed(write: () => Promise<void>, timeoutMs: number): Promise
     clearTimeout(timer);
   }
 }
-
-/**
- * Leaving deletes only this device's registration in that trip. It must reach the server:
- * a leftover registration would make a later re-join keep the old identity.
- */
-export function createLeave(deps: { deleteMember(tripId: string, uid: string): Promise<void>; timeoutMs: number }) {
-  return (session: Session) => confirmed(() => deps.deleteMember(session.tripId, session.uid), deps.timeoutMs);
-}
-
-export const leaveTrip = createLeave({
-  deleteMember: (tripId, uid) => deleteDoc(doc(getDb(), `trips/${tripId}/members/${uid}`)),
-  timeoutMs: 15_000,
-});

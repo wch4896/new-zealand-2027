@@ -72,15 +72,6 @@ export function TodayView({ trip, session, statuses }: Props) {
             })}
           </div>
         </section>
-
-        <section class="section">
-          <h2 class="section-title">出發前要辦好</h2>
-          <ul class="checklist">
-            {trip.checklist.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-        </section>
       </div>
     );
   }

@@ -84,8 +84,9 @@ describe('nz-2027 content carried over from the original page', () => {
 });
 
 test('every 30-second intro belongs to a real place', () => {
+  const spotsWithout = Object.values(nz2027.places).filter((p) => p.kind === 'spot' && !p.highlights?.length).map((p) => p.id);
+  expect(spotsWithout).toEqual([]);
   const withIntro = Object.values(nz2027.places).filter((p) => p.highlights?.length);
-  expect(withIntro.length).toBeGreaterThanOrEqual(25);
   for (const p of withIntro) expect(p.highlights!.length, p.id).toBeGreaterThanOrEqual(3);
 });
 
@@ -99,4 +100,10 @@ test('every place photo ships with the app and credits an open licence', () => {
       expect(img.license, p.id).toMatch(/^(CC BY|CC0|Public domain|PD)/i);
     }
   }
+});
+
+test('placeVisits says which days a place is on, as plan or as rainy-day backup', async () => {
+  const { placeVisits } = await import('../../src/trips/labels');
+  expect(placeVisits(nz2027, 'lake-matheson')).toEqual([{ dayId: 'd2', dayN: 2, date: '2027-03-27', label: '馬瑟森湖鏡面倒影', when: '下午', backup: false }]);
+  expect(placeVisits(nz2027, 'ice-bar')).toEqual([{ dayId: 'd8', dayN: 8, date: '2027-04-02', label: '', when: '', backup: true }]);
 });

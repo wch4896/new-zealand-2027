@@ -46,19 +46,10 @@ test('a wrong code is rejected by the server and a retry with the right one work
   await expect(page.getByRole('link', { name: /今天/ })).toHaveAttribute('aria-current', 'page');
 });
 
-test('the trip switcher shows the trip, and leaving lets you rejoin under another name', async ({ page }) => {
+test('the trip switcher lists this trip and offers to join another', async ({ page }) => {
   await join(page);
   await page.getByRole('button', { name: /切換旅程/ }).click();
   await expect(page.getByRole('button', { name: /輸入邀請碼加入新旅程/ })).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.goto('/#/info');
-  page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: /離開這趟旅程/ }).click();
-  await page.getByLabel('邀請碼').fill('NZ27-KIWI');
-  await page.getByRole('button', { name: '下一步' }).click();
-  await page.getByLabel('你的名字').fill('Charlie');
-  await page.getByRole('button', { name: '加入旅程' }).click();
-  await expect(page.getByRole('link', { name: /今天/ })).toHaveAttribute('aria-current', 'page');
-  await page.getByRole('link', { name: /旅程資訊/ }).click();
-  await expect(page.getByText('Charlie', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
