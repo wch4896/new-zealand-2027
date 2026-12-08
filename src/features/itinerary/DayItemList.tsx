@@ -4,7 +4,7 @@ import type { Trip } from '../../trips/types';
 import type { SlotState } from '../activity/resolveActivity';
 import type { ResolvedItem } from '../today/selectToday';
 
-const SLOT_TAG: Partial<Record<SlotState, string>> = {
+export const SLOT_TAG: Partial<Record<SlotState, string>> = {
   superseded: '已改期',
   unneeded: '不需要了',
   cancelled: '已取消',
@@ -36,7 +36,7 @@ export function DayItemList({ trip, items, highlight }: { trip: Trip; items: Res
                 {item.tentative && <Tag variant="tentative">待定</Tag>}
                 {item.movedIn && <Tag variant="status">改到今天</Tag>}
                 {item.slotState && SLOT_TAG[item.slotState] && <Tag variant="status">{SLOT_TAG[item.slotState]}</Tag>}
-                {names && <Tag variant="participants">👥 {names}</Tag>}
+                {names && <Tag variant="participants">{names}</Tag>}
               </span>
               {item.note && <span class="timeline-note">{item.note}</span>}
             </div>

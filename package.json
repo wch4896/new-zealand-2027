@@ -14,6 +14,7 @@
     "test:e2e": "vite build --mode emulator && firebase emulators:exec --only firestore,auth --project demo-nz-2027 \"tsx scripts/seed.ts --trip nz-2027 --emulator --file tests/e2e/fixture.details.json && playwright test\""
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@types/leaflet": "^1.9.23",
     "firebase": "^13.4.0",
     "leaflet": "^1.9.4",

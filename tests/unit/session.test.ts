@@ -1,8 +1,8 @@
 import { currentSession, loadStore, parseInviteCode, saveStore, switchTrip, withoutTrip, withSession } from '../../src/lib/session';
 
-const nz = { tripId: 'nz-2027', memberId: 'paul', uid: 'u1' };
+const nz = { tripId: 'nz-2027', name: 'Paul', uid: 'u1' };
 // a second, fictional trip id: the store must not care whether a trip has shipped yet when switching
-const other = { tripId: 'nz-2027-b', memberId: 'misky', uid: 'u1' };
+const other = { tripId: 'nz-2027-b', name: 'Misky', uid: 'u1' };
 
 beforeEach(() => localStorage.clear());
 
@@ -33,8 +33,8 @@ test('joining makes that trip current, and switching moves between joined trips'
 });
 
 test('rejoining a trip replaces its entry instead of duplicating it', () => {
-  const s = withSession(withSession({ sessions: [] }, nz), { ...nz, memberId: 'mason' });
-  expect(s.sessions).toEqual([{ ...nz, memberId: 'mason' }]);
+  const s = withSession(withSession({ sessions: [] }, nz), { ...nz, name: 'Mason' });
+  expect(s.sessions).toEqual([{ ...nz, name: 'Mason' }]);
 });
 
 test('leaving the current trip falls back to another joined trip', () => {
@@ -60,4 +60,9 @@ test('a single-trip session saved by the previous version is migrated', () => {
 test('corrupt storage yields an empty store', () => {
   localStorage.setItem('tripmate.sessions.v2', '{not json');
   expect(loadStore()).toEqual({ sessions: [] });
+});
+
+test('sessions saved before names were typed keep working, named after their member', () => {
+  localStorage.setItem('tripmate.sessions.v2', JSON.stringify({ sessions: [{ tripId: 'nz-2027', memberId: 'misky', uid: 'u1' }], current: 'nz-2027' }));
+  expect(loadStore().sessions).toEqual([{ tripId: 'nz-2027', name: 'Misky', uid: 'u1' }]);
 });

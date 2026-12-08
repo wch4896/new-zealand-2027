@@ -1,4 +1,4 @@
-import type { RegionId } from './types';
+import type { Member, RegionId, Trip } from './types';
 
 export const REGION_LABEL: Record<RegionId, string> = {
   chc: '基督城',
@@ -12,3 +12,9 @@ export const REGION_LABEL: Record<RegionId, string> = {
 };
 
 export const mapsUrl = (query: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+
+/** The planned member a typed name refers to, if any (case and spaces ignored). */
+export function memberByName(trip: Trip, name: string): Member | undefined {
+  const n = name.trim().toLowerCase();
+  return trip.members.find((m) => m.name.toLowerCase() === n || m.id === n);
+}

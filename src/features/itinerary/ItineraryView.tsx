@@ -43,16 +43,14 @@ export function ItineraryView({ trip, dayId, statuses }: Props) {
               aria-current={d.id === selected.id ? 'date' : undefined}
               class={d.id === todayId ? 'is-today' : undefined}
             >
-              <span class="day-strip-n">D{i + 1}</span>
-              <span class="day-strip-d">{Number(m)}/{Number(dd)}</span>
-              <span class="day-strip-w">{wd}</span>
+              {Number(m)}/{Number(dd)} {wd} · D{i + 1}
             </a>
           );
         })}
       </div>
       <DayView trip={trip} day={selected} statuses={statuses} />
       <details class="trip-map" onToggle={(e) => setMapOpen((e.currentTarget as HTMLDetailsElement).open)}>
-        <summary>🗺️ 全程地圖</summary>
+        <summary>全程路線地圖</summary>
         {mapOpen && <RouteMap stops={tripStops(trip)} caption="11 天環南島路線" />}
       </details>
     </div>

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import type { Activity, MemberId, Trip } from '../../trips/types';
+import type { Activity, Trip } from '../../trips/types';
 import { type ActivityStatusDoc, resolveActivity } from './resolveActivity';
 
 type Next = Omit<ActivityStatusDoc, 'updatedAt'>;
@@ -7,7 +7,7 @@ type Props = {
   trip: Trip;
   activity: Activity;
   status?: ActivityStatusDoc;
-  memberId: MemberId;
+  me: { uid: string; name: string };
   onSet(next: Next): Promise<void>;
 };
 
@@ -21,7 +21,7 @@ const LABEL: Record<ActivityStatusDoc['status'], string> = {
 const fmt = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Pacific/Auckland', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** Any member can update a weather-dependent activity; the latest write wins and is attributed. */
-export function ActivityStatusControl({ trip, activity, status, memberId, onSet }: Props) {
+export function ActivityStatusControl({ trip, activity, status, me, onSet }: Props) {
   const r = resolveActivity(activity, status);
   const [mode, setMode] = useState<'idle' | 'reschedule'>('idle');
   const [target, setTarget] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function ActivityStatusControl({ trip, activity, status, memberId, onSet 
   const activeIdx = activity.slots.findIndex((s) => s.id === r.activeSlotId);
   const later = activity.slots.slice(activeIdx + 1);
   const slot = activity.slots[activeIdx];
-  const who = status && trip.members.find((m) => m.id === status.updatedBy);
+  const who = status && (status.byName ?? trip.members.find((m) => m.id === status.updatedBy)?.name);
   const dayOf = (dayId: string) => trip.days.find((d) => d.id === dayId);
 
   const set = (next: Next) => {
@@ -51,7 +51,7 @@ export function ActivityStatusControl({ trip, activity, status, memberId, onSet 
       {status?.note && <p class="status-note">「{status.note}」</p>}
       {who && status && (
         <p class="status-meta">
-          {who.emoji} {who.name} 更新於 {fmt.format(status.updatedAt)}
+          {who} 更新於 {fmt.format(status.updatedAt)}
         </p>
       )}
 
@@ -59,16 +59,16 @@ export function ActivityStatusControl({ trip, activity, status, memberId, onSet 
       {mode === 'idle' ? (
         <div class="status-actions">
           {r.status !== 'done' && r.status !== 'cancelled' && (
-            <button type="button" onClick={() => set({ status: 'done', slotId: r.activeSlotId, updatedBy: memberId })}>完成</button>
+            <button type="button" onClick={() => set({ status: 'done', slotId: r.activeSlotId, updatedBy: me.uid, byName: me.name })}>完成</button>
           )}
           {later.length > 0 && r.status !== 'done' && r.status !== 'cancelled' && (
             <button type="button" onClick={() => setMode('reschedule')}>停飛改期</button>
           )}
           {r.status !== 'cancelled' && (
-            <button type="button" class="danger" onClick={() => set({ status: 'cancelled', updatedBy: memberId })}>取消</button>
+            <button type="button" class="danger" onClick={() => set({ status: 'cancelled', updatedBy: me.uid, byName: me.name })}>取消</button>
           )}
           {status && status.status !== 'booked' && (
-            <button type="button" class="ghost" onClick={() => set({ status: 'booked', updatedBy: memberId })}>還原為已預訂</button>
+            <button type="button" class="ghost" onClick={() => set({ status: 'booked', updatedBy: me.uid, byName: me.name })}>還原為已預訂</button>
           )}
         </div>
       ) : (
@@ -76,7 +76,7 @@ export function ActivityStatusControl({ trip, activity, status, memberId, onSet 
           class="status-reschedule"
           onSubmit={(e) => {
             e.preventDefault();
-            if (target) set({ status: 'rescheduled', slotId: target, ...(note.trim() ? { note: note.trim() } : {}), updatedBy: memberId });
+            if (target) set({ status: 'rescheduled', slotId: target, ...(note.trim() ? { note: note.trim() } : {}), updatedBy: me.uid, byName: me.name });
           }}
         >
           <fieldset>

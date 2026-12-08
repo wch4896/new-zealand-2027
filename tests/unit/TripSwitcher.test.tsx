@@ -3,8 +3,8 @@ import { TripSwitcher } from '../../src/components/TripSwitcher';
 
 const store = {
   sessions: [
-    { tripId: 'nz-2027', memberId: 'paul', uid: 'u1' },
-    { tripId: 'nz-2027-b', memberId: 'misky', uid: 'u1' },
+    { tripId: 'nz-2027', name: 'Paul', uid: 'u1' },
+    { tripId: 'nz-2027-b', name: 'Misky', uid: 'u1' },
   ],
   current: 'nz-2027',
 };

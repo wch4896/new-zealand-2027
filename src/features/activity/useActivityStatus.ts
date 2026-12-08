@@ -42,6 +42,7 @@ export function setActivityStatus(
   next: Omit<ActivityStatusDoc, 'updatedAt'>,
 ): Promise<void> {
   const data: Record<string, unknown> = { status: next.status, updatedBy: next.updatedBy, updatedAt: serverTimestamp() };
+  if (next.byName) data.byName = next.byName.slice(0, 20);
   if (next.slotId) data.slotId = next.slotId;
   if (next.note) data.note = next.note.slice(0, 200);
   return setDoc(doc(getDb(), `trips/${tripId}/activityStatus/${activityId}`), data);

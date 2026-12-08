@@ -2,8 +2,8 @@ import { pruneStore } from '../../src/lib/sessionGuard';
 
 const store = {
   sessions: [
-    { tripId: 'nz-2027', memberId: 'paul', uid: 'u1' },
-    { tripId: 'jp-2028', memberId: 'paul', uid: 'old' },
+    { tripId: 'nz-2027', name: 'Paul', uid: 'u1' },
+    { tripId: 'jp-2028', name: 'Paul', uid: 'old' },
   ],
   current: 'jp-2028',
 };

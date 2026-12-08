@@ -8,6 +8,7 @@ import { ItineraryView } from './features/itinerary/ItineraryView';
 import { PlaceDetail } from './features/itinerary/PlaceDetail';
 import { JoinView } from './features/join/JoinView';
 import { joinTrip, leaveTrip } from './features/join/joinTrip';
+import { ExploreView } from './features/explore/ExploreView';
 import { TodayView } from './features/today/TodayView';
 import { UsPlaceholder } from './features/us/UsPlaceholder';
 import { currentUid } from './lib/firebase';
@@ -47,7 +48,7 @@ function TripApp({ session, store, route, onSwitch, onAdd, onLeft }: TripAppProp
 
   const { trip } = tripState;
   const leave = () => {
-    if (!confirm(`要離開「${trip.title}」嗎？之後可以用邀請碼重新加入，也可以換成別的身分。`)) return;
+    if (!confirm(`要離開「${trip.title}」嗎？之後可以用邀請碼重新加入。`)) return;
     leaveTrip(session).then(onLeft, () => alert('需要網路才能離開旅程，請連上網路再試一次'));
   };
 
@@ -59,11 +60,14 @@ function TripApp({ session, store, route, onSwitch, onAdd, onLeft }: TripAppProp
     case 'place':
       view = <ItineraryView trip={trip} statuses={statuses} />;
       break;
+    case 'explore':
+      view = <ExploreView trip={trip} kind={route.kind} />;
+      break;
     case 'us':
       view = <UsPlaceholder />;
       break;
     case 'info':
-      view = <InfoView trip={trip} session={session} onSwitchMember={leave} />;
+      view = <InfoView trip={trip} session={session} onLeave={leave} />;
       break;
     default:
       view = <TodayView trip={trip} session={session} statuses={statuses} />;
@@ -71,7 +75,7 @@ function TripApp({ session, store, route, onSwitch, onAdd, onLeft }: TripAppProp
   return (
     <>
       <OfflineBanner pendingWrites={pendingWrites} />
-      {error && <div class="sync-error" role="status">天候狀態同步失敗，到「資訊 → 設定」離開後重新加入試試</div>}
+      {error && <div class="sync-error" role="status">天候狀態同步失敗，請確認網路後重新打開 app</div>}
       {header}
       <main class="app-main">{view}</main>
       {route.tab === 'place' && (

@@ -1,10 +1,9 @@
 import { deleteDoc, doc, getDocFromServer, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ensureSignedIn, getDb } from '../../lib/firebase';
 import { parseInviteCode, type Session } from '../../lib/session';
-import type { MemberId } from '../../trips/types';
 
 export class JoinError extends Error {
-  constructor(readonly kind: 'bad-code' | 'offline' | 'unknown') {
+  constructor(readonly kind: 'bad-code' | 'bad-name' | 'offline' | 'unknown') {
     super(`join failed: ${kind}`);
     this.name = 'JoinError';
   }
@@ -12,9 +11,9 @@ export class JoinError extends Error {
 
 export type JoinDeps = {
   signIn(): Promise<string>;
-  /** The memberId registered for this uid, read from the server (never the cache). */
-  readMember(tripId: string, uid: string): Promise<MemberId | null>;
-  writeMember(tripId: string, uid: string, memberId: MemberId, code: string): Promise<void>;
+  /** The name registered for this uid, read from the server (never the cache). */
+  readMember(tripId: string, uid: string): Promise<string | null>;
+  writeMember(tripId: string, uid: string, name: string, code: string): Promise<void>;
   timeoutMs: number;
 };
 
@@ -26,9 +25,11 @@ const codeOf = (e: unknown) => (e && typeof e === 'object' && 'code' in e ? Stri
  * The whole attempt, sign-in included, is bounded by one timeout.
  */
 export function createJoin(deps: JoinDeps) {
-  return async function join(code: string, memberId: MemberId): Promise<Session> {
+  return async function join(code: string, typedName: string): Promise<Session> {
     const parsed = parseInviteCode(code);
     if (!parsed) throw new JoinError('bad-code');
+    const name = typedName.trim().slice(0, 20);
+    if (!name) throw new JoinError('bad-name');
     if (!navigator.onLine) throw new JoinError('offline');
     const { tripId } = parsed;
 
@@ -43,16 +44,16 @@ export function createJoin(deps: JoinDeps) {
         }
       };
       const existing = await readExisting();
-      if (existing) return { tripId, memberId: existing, uid };
+      if (existing) return { tripId, name: existing, uid };
       try {
-        await deps.writeMember(tripId, uid, memberId, parsed.code);
+        await deps.writeMember(tripId, uid, name, parsed.code);
       } catch (e) {
         if (codeOf(e) !== 'permission-denied') throw e;
         const landed = await readExisting();
-        if (landed) return { tripId, memberId: landed, uid };
+        if (landed) return { tripId, name: landed, uid };
         throw new JoinError('bad-code');
       }
-      return { tripId, memberId, uid };
+      return { tripId, name, uid };
     };
 
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -78,34 +79,40 @@ export const joinTrip = createJoin({
   signIn: ensureSignedIn,
   async readMember(tripId, uid) {
     const snap = await getDocFromServer(doc(getDb(), `trips/${tripId}/members/${uid}`));
-    return snap.exists() ? (snap.data().memberId as MemberId) : null;
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    // Registrations made before names were typed hold a memberId instead.
+    return typeof d.name === 'string' ? d.name : String(d.memberId ?? '');
   },
-  writeMember: (tripId, uid, memberId, code) =>
-    setDoc(doc(getDb(), `trips/${tripId}/members/${uid}`), { memberId, code, joinedAt: serverTimestamp() }),
+  writeMember: (tripId, uid, name, code) =>
+    setDoc(doc(getDb(), `trips/${tripId}/members/${uid}`), { name, code, joinedAt: serverTimestamp() }),
   timeoutMs: 15_000,
 });
+
+/** Runs a write that must reach the server, bounded by a timeout. */
+async function confirmed(write: () => Promise<void>, timeoutMs: number): Promise<void> {
+  if (!navigator.onLine) throw new JoinError('offline');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      write(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new JoinError('offline')), timeoutMs);
+      }),
+    ]);
+  } catch (e) {
+    throw e instanceof JoinError ? e : new JoinError(codeOf(e) === 'unavailable' ? 'offline' : 'unknown');
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * Leaving deletes only this device's registration in that trip. It must reach the server:
  * a leftover registration would make a later re-join keep the old identity.
  */
 export function createLeave(deps: { deleteMember(tripId: string, uid: string): Promise<void>; timeoutMs: number }) {
-  return async function leave(session: Session): Promise<void> {
-    if (!navigator.onLine) throw new JoinError('offline');
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      await Promise.race([
-        deps.deleteMember(session.tripId, session.uid),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new JoinError('offline')), deps.timeoutMs);
-        }),
-      ]);
-    } catch (e) {
-      throw e instanceof JoinError ? e : new JoinError(codeOf(e) === 'unavailable' ? 'offline' : 'unknown');
-    } finally {
-      clearTimeout(timer);
-    }
-  };
+  return (session: Session) => confirmed(() => deps.deleteMember(session.tripId, session.uid), deps.timeoutMs);
 }
 
 export const leaveTrip = createLeave({
