@@ -18,3 +18,16 @@ export function memberByName(trip: Trip, name: string): Member | undefined {
   const n = name.trim().toLowerCase();
   return trip.members.find((m) => m.name.toLowerCase() === n || m.id === n);
 }
+
+export type PlaceVisit = { dayId: string; dayN: number; date: string; label: string; when: string; backup: boolean };
+
+/** The days a place appears on: as a planned stop (with its time) or as a rainy-day backup. */
+export function placeVisits(trip: Trip, placeId: string): PlaceVisit[] {
+  const out: PlaceVisit[] = [];
+  trip.days.forEach((d, i) => {
+    const item = d.items.find((it) => it.placeId === placeId);
+    if (item) out.push({ dayId: d.id, dayN: i + 1, date: d.date, label: item.label, when: item.time ?? item.period ?? '', backup: false });
+    else if (d.backups.includes(placeId)) out.push({ dayId: d.id, dayN: i + 1, date: d.date, label: '', when: '', backup: true });
+  });
+  return out;
+}

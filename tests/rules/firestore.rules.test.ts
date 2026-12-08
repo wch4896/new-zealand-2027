@@ -108,3 +108,35 @@ describe('activity status', () => {
     await assertSucceeds(getDoc(doc(db('u1'), `trips/${TRIP}/activityStatus/glacier`)));
   });
 });
+
+describe('stamps', () => {
+  const stamp = (uid: string, placeId = 'lake-matheson', data: Record<string, unknown> = {}, id = `${uid}_${placeId}`) =>
+    setDoc(doc(db(uid), `trips/${TRIP}/stamps/${id}`), { uid, byName: 'Paul', placeId, at: serverTimestamp(), ...data });
+
+  test('a member stamps a place for themselves', async () => {
+    await joined('u1');
+    await assertSucceeds(stamp('u1'));
+  });
+  test('someone who has not joined cannot stamp', () => assertFails(stamp('u1')));
+  test('cannot stamp in someone else’s name', async () => {
+    await joined('u1');
+    await assertFails(stamp('u1', 'lake-matheson', { uid: 'u2' }, 'u2_lake-matheson'));
+  });
+  test('the document id must be uid_placeId', async () => {
+    await joined('u1');
+    await assertFails(stamp('u1', 'lake-matheson', {}, 'u1_hokitika-gorge'));
+  });
+  test('no extra fields, and the time comes from the server', async () => {
+    await joined('u1');
+    await assertFails(stamp('u1', 'lake-matheson', { extra: 1 }));
+    await assertFails(stamp('u1', 'lake-matheson', { at: new Date('2027-03-27') }));
+  });
+  test('members see everyone’s stamps; only the owner can take one back', async () => {
+    await joined('u1');
+    await joined('u2', 'Misky');
+    await stamp('u1');
+    await assertSucceeds(getDoc(doc(db('u2'), `trips/${TRIP}/stamps/u1_lake-matheson`)));
+    await assertFails(deleteDoc(doc(db('u2'), `trips/${TRIP}/stamps/u1_lake-matheson`)));
+    await assertSucceeds(deleteDoc(doc(db('u1'), `trips/${TRIP}/stamps/u1_lake-matheson`)));
+  });
+});

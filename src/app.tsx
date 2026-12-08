@@ -7,10 +7,11 @@ import { InfoView } from './features/info/InfoView';
 import { ItineraryView } from './features/itinerary/ItineraryView';
 import { PlaceDetail } from './features/itinerary/PlaceDetail';
 import { JoinView } from './features/join/JoinView';
-import { joinTrip, leaveTrip } from './features/join/joinTrip';
+import { joinTrip } from './features/join/joinTrip';
 import { ExploreView } from './features/explore/ExploreView';
 import { TodayView } from './features/today/TodayView';
-import { UsPlaceholder } from './features/us/UsPlaceholder';
+import { useStamps } from './features/stamps/useStamps';
+import { UsView } from './features/us/UsView';
 import { currentUid } from './lib/firebase';
 import { type Session, type SessionStore, useSessions } from './lib/session';
 import { pruneStore } from './lib/sessionGuard';
@@ -23,12 +24,13 @@ type TripAppProps = {
   route: Route;
   onSwitch(tripId: string): void;
   onAdd(): void;
-  onLeft(): void;
 };
 
-function TripApp({ session, store, route, onSwitch, onAdd, onLeft }: TripAppProps) {
+function TripApp({ session, store, route, onSwitch, onAdd }: TripAppProps) {
   const tripState = useTrip(session.tripId);
   const { statuses, pendingWrites, error } = useActivityStatuses(session.tripId);
+  const stamps = useStamps(session.tripId);
+  const me = { uid: session.uid, name: session.name };
   const header = (
     <header class="app-header">
       <TripSwitcher store={store} onSwitch={onSwitch} onAdd={onAdd} />
@@ -48,10 +50,6 @@ function TripApp({ session, store, route, onSwitch, onAdd, onLeft }: TripAppProp
   }
 
   const { trip } = tripState;
-  const leave = () => {
-    if (!confirm(`要離開「${trip.title}」嗎？之後可以用邀請碼重新加入。`)) return;
-    leaveTrip(session).then(onLeft, () => alert('需要網路才能離開旅程，請連上網路再試一次'));
-  };
 
   let view;
   switch (route.tab) {
@@ -65,10 +63,10 @@ function TripApp({ session, store, route, onSwitch, onAdd, onLeft }: TripAppProp
       view = <ExploreView trip={trip} kind={route.kind} />;
       break;
     case 'us':
-      view = <UsPlaceholder />;
+      view = <UsView trip={trip} me={me} stamps={stamps} />;
       break;
     case 'info':
-      view = <InfoView trip={trip} session={session} onLeave={leave} />;
+      view = <InfoView trip={trip} session={session} />;
       break;
     default:
       view = <TodayView trip={trip} session={session} statuses={statuses} />;
@@ -80,7 +78,7 @@ function TripApp({ session, store, route, onSwitch, onAdd, onLeft }: TripAppProp
       {header}
       <main class="app-main">{view}</main>
       {route.tab === 'place' && (
-        <PlaceDetail place={trip.places[route.placeId]} onClose={() => (history.length > 1 ? history.back() : (location.hash = '#/itinerary'))} />
+        <PlaceDetail trip={trip} place={trip.places[route.placeId]} me={me} stamps={stamps} onClose={() => (history.length > 1 ? history.back() : (location.hash = '#/itinerary'))} />
       )}
       <BottomNav route={route} />
     </>
@@ -122,10 +120,6 @@ export function App() {
         location.hash = '#/today';
       }}
       onAdd={() => setAdding(true)}
-      onLeft={() => {
-        s.remove(session.tripId);
-        setAdding(true);
-      }}
     />
   );
 }

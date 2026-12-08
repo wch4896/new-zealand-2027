@@ -57,13 +57,6 @@ export const drivingRules: string[] = [
   '山路與碎石路放慢速度，Kea 鸚鵡會咬車子，不要餵食。',
 ];
 
-export const checklist: string[] = [
-  '台灣駕照正本＋國際駕照（有效期超過租車日期）',
-  '起飛前 24 小時完成 NZTD 紐西蘭入境電子申報',
-  '紐航 App 起飛前 24 小時開放預辦登機',
-  '入境檢疫：生鮮食物、水果不可帶入，登山鞋清乾淨',
-];
-
 export const emergency: EmergencyContact[] = [
   { label: '紐西蘭緊急電話（警察、救護、消防）', phone: '111', note: '全天候免付費' },
   { label: '非緊急警政專線', phone: '105', note: '輕微事故、失物詢問' },

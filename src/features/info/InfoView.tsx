@@ -6,7 +6,7 @@ import type { FlightGroup, FlightLeg, Trip } from '../../trips/types';
 import { Icon } from '../../components/Icon';
 import { usePrivateDetails } from './usePrivateDetails';
 
-type Props = { trip: Trip; session: Session; onLeave(): void };
+type Props = { trip: Trip; session: Session };
 
 function CopyButton({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
@@ -47,7 +47,7 @@ function Leg({ leg }: { leg: FlightLeg }) {
   );
 }
 
-export function InfoView({ trip, session, onLeave }: Props) {
+export function InfoView({ trip, session }: Props) {
   const priv = usePrivateDetails(trip.id);
   const data = priv.status === 'ready' ? priv.data : {};
   const myId = memberByName(trip, session.name)?.id;
@@ -121,17 +121,6 @@ export function InfoView({ trip, session, onLeave }: Props) {
             </li>
           ))}
         </ul>
-      </section>
-
-      <section class="panel">
-        <h2 class="panel-title">行前清單</h2>
-        <ul class="rules">{trip.checklist.map((c) => <li key={c}>{c}</li>)}</ul>
-      </section>
-
-      <section class="panel">
-        <h2 class="panel-title">你在這趟旅程的名字</h2>
-        <p class="me-name">{session.name}</p>
-        <button type="button" class="text-btn" onClick={onLeave}>離開這趟旅程</button>
       </section>
     </div>
   );

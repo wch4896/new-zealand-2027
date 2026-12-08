@@ -123,6 +123,8 @@ export interface EmergencyContact { label: string; phone: string; note: string }
 export interface Trip {
   id: string;
   title: string;
+  /** Country name in English, printed on stamps. */
+  countryEn: string;
   timeZone: string;
   startDate: string;
   endDate: string;
@@ -136,6 +138,5 @@ export interface Trip {
   flights: FlightGroup[];
   car: CarRental;
   drivingRules: string[];
-  checklist: string[];
   emergency: EmergencyContact[];
 }

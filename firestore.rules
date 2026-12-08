@@ -40,6 +40,21 @@ service cloud.firestore {
         allow delete: if request.auth != null && request.auth.uid == uid;
       }
 
+      // One stamp per person per place; the id is uid_placeId so a stamp cannot be doubled.
+      match /stamps/{stampId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId)
+          && request.resource.data.keys().hasOnly(['uid', 'byName', 'placeId', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.placeId is string
+          && request.resource.data.placeId.size() <= 60
+          && stampId == request.auth.uid + '_' + request.resource.data.placeId
+          && validName(request.resource.data.byName)
+          && request.resource.data.at == request.time;
+        allow update: if false;
+        allow delete: if isMember(tripId) && resource.data.uid == request.auth.uid;
+      }
+
       match /activityStatus/{activityId} {
         allow read: if isMember(tripId);
         allow write: if isMember(tripId)
