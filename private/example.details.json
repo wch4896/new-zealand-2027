@@ -1,0 +1,11 @@
+{
+  "joinCode": "NZ27-EXAMPLE",
+  "flightPnr": { "sin": "XXXXXX" },
+  "stays": {
+    "stay-hokitika": { "address": "1 Example Street, Hokitika", "host": "Host name", "checkInNotes": "Key box code 0000", "bookingRef": "HMXXXXXX" }
+  },
+  "activities": {
+    "glacier": { "bookingRef": "XXXXXXX", "notes": "Check in 30 min early" }
+  },
+  "car": { "bookingRef": "XXXXXX" }
+}
