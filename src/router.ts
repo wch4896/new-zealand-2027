@@ -9,6 +9,7 @@ export type Route =
   | { tab: 'itinerary'; dayId?: DayId }
   | { tab: 'explore'; kind: ExploreKind }
   | { tab: 'us' }
+  | { tab: 'split' }
   | { tab: 'info' }
   | { tab: 'place'; placeId: PlaceId };
 
@@ -20,6 +21,7 @@ export function parseHash(hash: string): Route {
   switch (tab) {
     case 'today':
     case 'us':
+    case 'split':
     case 'info':
       return arg === undefined ? { tab } : { tab: 'today' };
     case 'itinerary':

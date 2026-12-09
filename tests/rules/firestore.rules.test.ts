@@ -140,3 +140,41 @@ describe('stamps', () => {
     await assertSucceeds(deleteDoc(doc(db('u1'), `trips/${TRIP}/stamps/u1_lake-matheson`)));
   });
 });
+
+describe('expenses', () => {
+  const base = (uid: string, extra: Record<string, unknown> = {}) => ({
+    title: '超市', category: 'grocery', amount: 52.3, currency: 'NZD', rateToTWD: 19.5, amountTWD: 1020,
+    payerMemberId: 'paul', splitMemberIds: ['paul', 'misky'], deleted: false,
+    createdBy: uid, createdByName: 'Paul', updatedBy: uid, updatedByName: 'Paul',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra,
+  });
+  const ref = (uid: string, id = 'e1') => doc(db(uid), `trips/${TRIP}/expenses/${id}`);
+
+  test('a member records an expense', async () => {
+    await joined('u1');
+    await assertSucceeds(setDoc(ref('u1'), base('u1')));
+  });
+  test('not without joining', () => assertFails(setDoc(ref('u1'), base('u1'))));
+  test('bad amounts, categories, currencies and extra fields are refused', async () => {
+    await joined('u1');
+    await assertFails(setDoc(ref('u1'), base('u1', { amount: -5 })));
+    await assertFails(setDoc(ref('u1'), base('u1', { category: 'casino' })));
+    await assertFails(setDoc(ref('u1'), base('u1', { currency: 'USD' })));
+    await assertFails(setDoc(ref('u1'), base('u1', { splitMemberIds: [] })));
+    await assertFails(setDoc(ref('u1'), base('u1', { isAdmin: true })));
+    await assertFails(setDoc(ref('u1'), base('u1', { createdBy: 'u2' })));
+  });
+  test('anyone in the trip can edit or soft-delete, but the creator stays the same', async () => {
+    await joined('u1');
+    await joined('u2', 'Misky');
+    await setDoc(ref('u1'), base('u1'));
+    await assertSucceeds(updateDoc(ref('u2'), { amount: 60, amountTWD: 1170, deleted: true, updatedBy: 'u2', updatedByName: 'Misky', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref('u2'), { createdBy: 'u2', updatedBy: 'u2', updatedByName: 'Misky', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref('u2'), { amount: 70, updatedBy: 'u1', updatedByName: 'Paul', updatedAt: serverTimestamp() }));
+  });
+  test('expenses are never hard-deleted', async () => {
+    await joined('u1');
+    await setDoc(ref('u1'), base('u1'));
+    await assertFails(deleteDoc(ref('u1')));
+  });
+});
