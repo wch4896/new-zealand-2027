@@ -178,3 +178,48 @@ describe('expenses', () => {
     await assertFails(deleteDoc(ref('u1')));
   });
 });
+
+describe('relay diary', () => {
+  const diary = (uid: string) => doc(db(uid), `trips/${TRIP}/diaries/d3`);
+  const take = (uid: string, minutes = 5) =>
+    setDoc(diary(uid), { pen: { uid, takenAt: serverTimestamp(), expiresAt: new Date(Date.now() + minutes * 60_000) } });
+  const seg = (uid: string, data: Record<string, unknown> = {}) =>
+    setDoc(doc(db(uid), `trips/${TRIP}/diaries/d3/segments/${uid}-1`), {
+      text: '今天冰川直升機停飛了大家去泡溫泉', authorUid: uid, authorName: 'Paul', createdAt: serverTimestamp(),
+      writtenAtLocal: '2027-03-28T10:00:00+13:00', writtenOffline: false, ...data,
+    });
+
+  test('a member takes the free pen; nobody else can while it is held', async () => {
+    await joined('u1');
+    await joined('u2', 'Misky');
+    await assertSucceeds(take('u1'));
+    await assertFails(take('u2'));
+    await assertFails(setDoc(diary('u2'), { pen: null }));
+    await assertSucceeds(setDoc(diary('u1'), { pen: null }));
+    await assertSucceeds(take('u2'));
+  });
+  test('an idle pen (expired) can be picked up by someone else', async () => {
+    await joined('u1');
+    await joined('u2', 'Misky');
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), `trips/${TRIP}/diaries/d3`), { pen: { uid: 'u1', takenAt: new Date(), expiresAt: new Date(Date.now() - 1000) } }),
+    );
+    await assertSucceeds(take('u2'));
+  });
+  test('the pen cannot be held for long or in another person’s name', async () => {
+    await joined('u1');
+    await assertFails(take('u1', 60));
+    await assertFails(setDoc(diary('u1'), { pen: { uid: 'u2', takenAt: serverTimestamp(), expiresAt: new Date(Date.now() + 60_000) } }));
+  });
+  test('a part: 10–200 characters, in your own name, never edited afterwards', async () => {
+    await joined('u1');
+    await assertSucceeds(seg('u1'));
+    await assertFails(updateDoc(doc(db('u1'), `trips/${TRIP}/diaries/d3/segments/u1-1`), { text: '偷偷改掉內容的一段話喔' }));
+    await assertFails(seg('u1', { text: '太短' }));
+    await assertFails(seg('u1', { authorUid: 'u2' }));
+  });
+  test('outsiders can neither read nor write', async () => {
+    await assertFails(seg('u9'));
+    await assertFails(getDoc(diary('u9')));
+  });
+});

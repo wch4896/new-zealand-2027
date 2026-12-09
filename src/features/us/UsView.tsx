@@ -1,11 +1,13 @@
+import { Icon } from '../../components/Icon';
 import type { Trip } from '../../trips/types';
+import { diaryState } from '../diary/diary';
 import { leaderboard, passportPages, type Stamp } from '../stamps/passport';
 import { StampMark } from '../stamps/StampMark';
 
-type Props = { trip: Trip; me: { uid: string; name: string }; stamps: Stamp[] };
+type Props = { trip: Trip; me: { uid: string; name: string }; stamps: Stamp[]; now?: Date };
 
 /** Everything the group shares: each person's passport of stamps, and what is coming next. */
-export function UsView({ trip, me, stamps }: Props) {
+export function UsView({ trip, me, stamps, now = new Date() }: Props) {
   const pages = passportPages(trip, stamps, me.uid);
   const done = pages.filter((p) => p.stamp).length;
   const planned = pages.filter((p) => p.dayN).length;
@@ -57,13 +59,49 @@ export function UsView({ trip, me, stamps }: Props) {
         </section>
       )}
 
-      <section class="section">
-        <h2 class="section-title">接下來會有</h2>
-        <ul class="soon-list">
-          <li><strong>分帳</strong><span>記一筆只要幾秒，紐幣自動換成台幣，最後算出誰該給誰多少。</span></li>
-          <li><strong>接龍日記</strong><span>每天一篇，一次一個人寫，只看得到上一句，晚上一起讀。</span></li>
-        </ul>
-      </section>
+      <DiarySection trip={trip} now={now} />
     </div>
+  );
+}
+
+function md(date: string) {
+  const [, m, d] = date.split('-').map(Number);
+  return `${m}/${d}`;
+}
+
+/** Today's relay diary to write in, and the days already sealed to read. */
+function DiarySection({ trip, now }: { trip: Trip; now: Date }) {
+  const states = trip.days.map((day, i) => ({ day, n: i + 1, ...diaryState(trip, day, now) }));
+  const open = states.find((s) => s.phase === 'open');
+  const sealed = states.filter((s) => s.phase === 'sealed');
+  const started = open || sealed.length > 0;
+  return (
+    <section class="section">
+      <h2 class="section-title">接龍日記</h2>
+      {open ? (
+        <a class="diary-card" href={`#/diary/${open.day.id}`} aria-label={`今天的接龍日記，${open.closeTime} 封筆`}>
+          <span class="diary-card-icon"><Icon name="pen" size={22} /></span>
+          <span class="diary-card-body">
+            <strong>今天的接龍日記</strong>
+            <span>一次一個人寫，只看得到上一句。{open.closeTime} 封筆後一起讀。</span>
+          </span>
+        </a>
+      ) : (
+        !started && <p class="muted">出發當天開始，每天一篇，大家輪流接著寫。</p>
+      )}
+      {sealed.length > 0 && (
+        <ul class="diary-days">
+          {sealed.map((s) => (
+            <li key={s.day.id}>
+              <a href={`#/diary/${s.day.id}`} class="diary-day">
+                <span class="diary-day-n">D{s.n}</span>
+                <span class="diary-day-title">{s.day.title}</span>
+                <span class="muted">{md(s.day.date)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

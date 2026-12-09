@@ -14,6 +14,7 @@ import { useRates } from './features/split/fx';
 import { SplitView } from './features/split/SplitView';
 import { saveExpense, setExpenseDeleted, useExpenses } from './features/split/useExpenses';
 import { useStamps } from './features/stamps/useStamps';
+import { DiaryScreen } from './features/diary/DiaryScreen';
 import { UsView } from './features/us/UsView';
 import { currentUid } from './lib/firebase';
 import { useOnline } from './lib/useOnline';
@@ -82,6 +83,11 @@ function TripApp({ session, store, route, onSwitch, onAdd }: TripAppProps) {
         />
       );
       break;
+    case 'diary': {
+      const day = trip.days.find((d) => d.id === route.dayId);
+      view = day ? <DiaryScreen key={day.id} trip={trip} day={day} me={me} online={online} /> : <UsView trip={trip} me={me} stamps={stamps} />;
+      break;
+    }
     case 'us':
       view = <UsView trip={trip} me={me} stamps={stamps} />;
       break;

@@ -88,6 +88,44 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Relay diary: one pen per day, held for at most a few minutes; parts are added, never edited.
+      match /diaries/{dayId} {
+        function penFree() {
+          return resource == null
+            || !('pen' in resource.data)
+            || resource.data.pen == null
+            || resource.data.pen.uid == request.auth.uid
+            || resource.data.pen.expiresAt < request.time;
+        }
+        allow read: if isMember(tripId);
+        allow create, update: if isMember(tripId)
+          && penFree()
+          && request.resource.data.keys().hasOnly(['pen'])
+          && (request.resource.data.pen == null
+              || (request.resource.data.pen.keys().hasOnly(['uid', 'takenAt', 'expiresAt'])
+                  && request.resource.data.pen.uid == request.auth.uid
+                  && request.resource.data.pen.takenAt == request.time
+                  && request.resource.data.pen.expiresAt is timestamp
+                  && request.resource.data.pen.expiresAt <= request.time + duration.value(6, 'm')));
+        allow delete: if false;
+
+        match /segments/{segmentId} {
+          allow read: if isMember(tripId);
+          allow create: if isMember(tripId)
+            && request.resource.data.keys().hasOnly(['text', 'authorUid', 'authorName', 'createdAt', 'writtenAtLocal', 'writtenOffline'])
+            && request.resource.data.text is string
+            && request.resource.data.text.size() >= 10
+            && request.resource.data.text.size() <= 200
+            && request.resource.data.authorUid == request.auth.uid
+            && validName(request.resource.data.authorName)
+            && request.resource.data.createdAt == request.time
+            && request.resource.data.writtenAtLocal is string
+            && request.resource.data.writtenAtLocal.size() <= 40
+            && request.resource.data.writtenOffline is bool;
+          allow update, delete: if false;
+        }
+      }
+
       match /activityStatus/{activityId} {
         allow read: if isMember(tripId);
         allow write: if isMember(tripId)

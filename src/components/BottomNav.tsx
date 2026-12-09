@@ -10,7 +10,7 @@ const TABS: { tab: Route['tab']; href: string; label: string; icon: IconName }[]
 ];
 
 export function BottomNav({ route }: { route: Route }) {
-  const current = route.tab === 'place' ? 'itinerary' : route.tab;
+  const current = route.tab === 'place' ? 'itinerary' : route.tab === 'diary' ? 'us' : route.tab;
   return (
     <nav class="bottom-nav" aria-label="主要分頁">
       {TABS.map((t) => (

@@ -23,3 +23,17 @@ test('everyone’s count, most stamps first', () => {
   const rows = screen.getAllByRole('listitem').filter((li) => li.classList.contains('board-row'));
   expect(rows.map((r) => r.textContent)).toEqual(['Misky2', 'Paul1']);
 });
+
+test('during the trip: today’s diary leads to writing, sealed days can be read', () => {
+  render(<UsView trip={nz2027} me={{ uid: 'u1', name: 'Paul' }} stamps={[]} now={new Date('2027-03-28T12:00:00+13:00')} />);
+  const today = screen.getByRole('link', { name: /今天的接龍日記/ });
+  expect(today.getAttribute('href')).toBe('#/diary/d3');
+  expect(screen.getByRole('link', { name: /D2/ }).getAttribute('href')).toBe('#/diary/d2');
+  expect(screen.queryByText('接下來會有')).toBeNull();
+});
+
+test('before the trip: the diary waits for day one', () => {
+  render(<UsView trip={nz2027} me={{ uid: 'u1', name: 'Paul' }} stamps={[]} now={new Date('2026-12-09T12:00:00+13:00')} />);
+  expect(screen.getByText(/出發當天開始/)).toBeTruthy();
+  expect(screen.queryByRole('link', { name: /今天的接龍日記/ })).toBeNull();
+});
