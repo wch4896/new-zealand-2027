@@ -85,7 +85,12 @@ function TripApp({ session, store, route, onSwitch, onAdd }: TripAppProps) {
       break;
     case 'diary': {
       const day = trip.days.find((d) => d.id === route.dayId);
-      view = day ? <DiaryScreen key={day.id} trip={trip} day={day} me={me} online={online} /> : <UsView trip={trip} me={me} stamps={stamps} />;
+      view =
+        day || route.dayId === 'practice' ? (
+          <DiaryScreen key={route.dayId} trip={trip} day={day} me={me} online={online} />
+        ) : (
+          <UsView trip={trip} me={me} stamps={stamps} />
+        );
       break;
     }
     case 'us':

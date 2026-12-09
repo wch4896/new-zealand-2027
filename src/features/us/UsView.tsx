@@ -87,7 +87,18 @@ function DiarySection({ trip, now }: { trip: Trip; now: Date }) {
           </span>
         </a>
       ) : (
-        !started && <p class="muted">出發當天開始，每天一篇，大家輪流接著寫。</p>
+        !started && (
+          <>
+            <p class="muted diary-intro">出發當天開始，每天一篇，大家輪流接著寫。</p>
+            <a class="diary-card" href="#/diary/practice" aria-label="試寫日記，出發前先練習">
+              <span class="diary-card-icon"><Icon name="pen" size={22} /></span>
+              <span class="diary-card-body">
+                <strong>試寫日記</strong>
+                <span>出發前先試試看怎麼接龍，這篇隨時可以讀。</span>
+              </span>
+            </a>
+          </>
+        )
       )}
       {sealed.length > 0 && (
         <ul class="diary-days">

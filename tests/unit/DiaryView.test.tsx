@@ -58,3 +58,18 @@ test('nobody has written yet today', () => {
   render(<DiaryView {...base} segments={[]} now={at('08:00:00')} pen={null} />);
   expect(screen.getByText('今天還沒有人寫')).toBeTruthy();
 });
+
+describe('practice diary (no day)', () => {
+  const practice = { ...base, day: undefined };
+
+  test('open any time, even before the trip, and can be read whenever you like', () => {
+    render(<DiaryView {...practice} now={new Date('2026-12-09T12:00:00+13:00')} pen={null} />);
+    expect(screen.getByRole('heading', { name: '試寫日記' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '拿筆接下一句' })).toBeTruthy();
+    expect(screen.queryByText(/冰川停飛/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '讀整篇' }));
+    expect(screen.getByRole('article').textContent).toMatch(/冰川停飛.*睡著了/);
+    fireEvent.click(screen.getByRole('button', { name: '回去接著寫' }));
+    expect(screen.queryByRole('article')).toBeNull();
+  });
+});

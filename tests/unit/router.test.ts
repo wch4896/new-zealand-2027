@@ -10,7 +10,7 @@ test('unknown or empty hashes fall back to today', () => {
   expect(parseHash('#/place/')).toEqual({ tab: 'today' });
 });
 
-test.each(['#/today', '#/itinerary', '#/itinerary/d3', '#/us', '#/split', '#/diary/d3', '#/info', '#/place/franz-josef'])(
+test.each(['#/today', '#/itinerary', '#/itinerary/d3', '#/us', '#/split', '#/diary/d3', '#/diary/practice', '#/info', '#/place/franz-josef'])(
   'round-trips %s',
   (h) => {
     expect(toHash(parseHash(h))).toBe(h);
