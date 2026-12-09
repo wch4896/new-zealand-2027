@@ -7,7 +7,7 @@ export default defineConfig({
     preact(),
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      injectRegister: false,
       pwaAssets: { config: true, overrideManifestIcons: true },
       manifest: {
         name: '旅伴 · 旅行小幫手',

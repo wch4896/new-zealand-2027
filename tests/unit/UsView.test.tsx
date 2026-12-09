@@ -37,3 +37,8 @@ test('before the trip: the diary waits for day one', () => {
   expect(screen.getByText(/出發當天開始/)).toBeTruthy();
   expect(screen.queryByRole('link', { name: /今天的接龍日記/ })).toBeNull();
 });
+
+test('before the trip there is a practice diary to try', () => {
+  render(<UsView trip={nz2027} me={{ uid: 'u1', name: 'Paul' }} stamps={[]} now={new Date('2026-12-09T12:00:00+13:00')} />);
+  expect(screen.getByRole('link', { name: /試寫日記/ }).getAttribute('href')).toBe('#/diary/practice');
+});

@@ -10,7 +10,7 @@ export type Route =
   | { tab: 'explore'; kind: ExploreKind }
   | { tab: 'us' }
   | { tab: 'split' }
-  | { tab: 'diary'; dayId: DayId }
+  | { tab: 'diary'; dayId: DayId | 'practice' }
   | { tab: 'info' }
   | { tab: 'place'; placeId: PlaceId };
 
@@ -29,6 +29,7 @@ export function parseHash(hash: string): Route {
       if (arg === undefined) return { tab: 'itinerary' };
       return /^d\d+$/.test(arg) ? { tab: 'itinerary', dayId: arg as DayId } : { tab: 'today' };
     case 'diary':
+      if (arg === 'practice') return { tab: 'diary', dayId: 'practice' };
       return arg && /^d\d+$/.test(arg) ? { tab: 'diary', dayId: arg as DayId } : { tab: 'today' };
     case 'explore':
       if (arg === undefined) return { tab: 'explore', kind: 'spot' };

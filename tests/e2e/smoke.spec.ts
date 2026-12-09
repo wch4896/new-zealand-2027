@@ -64,3 +64,16 @@ test('record an expense in TWD and see it in the list', async ({ page }) => {
   await page.getByRole('button', { name: '記下來' }).click();
   await expect(page.getByRole('button', { name: /住宿.*NT\$3,000/ })).toBeVisible();
 });
+
+test('practice diary: take the pen, add a part, read it back', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-09T12:00:00+13:00'));
+  await join(page);
+  await page.getByRole('link', { name: '我們' }).click();
+  await page.getByRole('link', { name: /試寫日記/ }).click();
+  await page.getByRole('button', { name: '拿筆接下一句' }).click();
+  await page.getByLabel('你的這一段').fill('出發前先來試寫一段看看會怎樣。');
+  await page.getByRole('button', { name: '接上去' }).click();
+  await expect(page.getByText('今天已經接了 1 段')).toBeVisible();
+  await page.getByRole('button', { name: '讀整篇' }).click();
+  await expect(page.getByRole('article')).toContainText('出發前先來試寫一段看看會怎樣。');
+});

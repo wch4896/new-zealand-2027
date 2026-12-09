@@ -4,11 +4,12 @@ import { penState } from './diary';
 import { DiaryView } from './DiaryView';
 import { addSegment, releasePen, takePen, useDiary } from './useDiary';
 
-type Props = { trip: Trip; day: Day; me: { uid: string; name: string }; online: boolean };
+type Props = { trip: Trip; day?: Day; me: { uid: string; name: string }; online: boolean };
 
 /** Connects one day's diary to Firestore: keeps the clock ticking and the held pen fresh. */
 export function DiaryScreen({ trip, day, me, online }: Props) {
-  const { pen, segments } = useDiary(trip.id, day.id);
+  const dayId = day?.id ?? 'practice';
+  const { pen, segments } = useDiary(trip.id, dayId);
   const [now, setNow] = useState(() => new Date());
   const [offlineWriting, setOfflineWriting] = useState(false);
   useEffect(() => {
@@ -20,10 +21,10 @@ export function DiaryScreen({ trip, day, me, online }: Props) {
   // Keep the pen while writing: renew it every two minutes, let it go when leaving the page.
   useEffect(() => {
     if (!mine) return;
-    const t = setInterval(() => void takePen(trip.id, day.id, me.uid).catch(() => {}), 120_000);
+    const t = setInterval(() => void takePen(trip.id, dayId, me.uid).catch(() => {}), 120_000);
     return () => clearInterval(t);
-  }, [mine, trip.id, day.id, me.uid]);
-  useEffect(() => () => void (mine && releasePen(trip.id, day.id).catch(() => {})), [mine, trip.id, day.id]);
+  }, [mine, trip.id, dayId, me.uid]);
+  useEffect(() => () => void (mine && releasePen(trip.id, dayId).catch(() => {})), [mine, trip.id, dayId]);
 
   return (
     <DiaryView
@@ -36,16 +37,16 @@ export function DiaryScreen({ trip, day, me, online }: Props) {
       offlineWriting={offlineWriting}
       onTake={() => {
         if (!online) setOfflineWriting(true);
-        else void takePen(trip.id, day.id, me.uid).catch((e) => console.warn('pen is taken', e));
+        else void takePen(trip.id, dayId, me.uid).catch((e) => console.warn('pen is taken', e));
       }}
       onRelease={() => {
         setOfflineWriting(false);
-        void releasePen(trip.id, day.id).catch(() => {});
+        void releasePen(trip.id, dayId).catch(() => {});
       }}
       onAdd={(text) => {
-        void addSegment(trip.id, day.id, me, text).catch((e) => console.warn('diary part not saved', e));
+        void addSegment(trip.id, dayId, me, text).catch((e) => console.warn('diary part not saved', e));
         setOfflineWriting(false);
-        void releasePen(trip.id, day.id).catch(() => {});
+        void releasePen(trip.id, dayId).catch(() => {});
       }}
     />
   );

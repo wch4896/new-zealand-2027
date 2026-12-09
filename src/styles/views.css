@@ -522,3 +522,5 @@
 .diary-day { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .diary-day-n { font-weight: 800; color: var(--orange); min-width: 28px; }
 .diary-day-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.diary-intro { margin: 0 0 12px; }
+.diary-back { justify-self: center; }
