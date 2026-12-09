@@ -11,6 +11,23 @@ service cloud.firestore {
     function validName(n) {
       return n is string && n.size() >= 1 && n.size() <= 20;
     }
+    function validExpense(d) {
+      return d.keys().hasOnly(['title', 'category', 'amount', 'currency', 'rateToTWD', 'amountTWD',
+          'payerMemberId', 'splitMemberIds', 'deleted', 'createdBy', 'createdByName',
+          'updatedBy', 'updatedByName', 'createdAt', 'updatedAt'])
+        && d.title is string && d.title.size() <= 40
+        && d.category in ['fuel', 'grocery', 'stay', 'food', 'activity', 'other']
+        && d.amount is number && d.amount > 0 && d.amount < 10000000
+        && d.currency in ['NZD', 'TWD', 'SGD']
+        && d.rateToTWD is number && d.rateToTWD > 0
+        && d.amountTWD is int && d.amountTWD > 0
+        && d.payerMemberId is string && d.payerMemberId.size() <= 40
+        && d.splitMemberIds is list && d.splitMemberIds.size() >= 1 && d.splitMemberIds.size() <= 20
+        && d.deleted is bool
+        && d.updatedBy == request.auth.uid
+        && validName(d.updatedByName)
+        && d.updatedAt == request.time;
+    }
 
     match /trips/{tripId} {
       // Seeded by the admin script; clients only read.
@@ -53,6 +70,60 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
         allow update: if false;
         allow delete: if isMember(tripId) && resource.data.uid == request.auth.uid;
+      }
+
+      // Shared expenses: anyone in the trip records and edits; removing one is a soft delete.
+      match /expenses/{expenseId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId)
+          && validExpense(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && validName(request.resource.data.createdByName)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isMember(tripId)
+          && validExpense(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdByName == resource.data.createdByName
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if false;
+      }
+
+      // Relay diary: one pen per day, held for at most a few minutes; parts are added, never edited.
+      match /diaries/{dayId} {
+        function penFree() {
+          return resource == null
+            || !('pen' in resource.data)
+            || resource.data.pen == null
+            || resource.data.pen.uid == request.auth.uid
+            || resource.data.pen.expiresAt < request.time;
+        }
+        allow read: if isMember(tripId);
+        allow create, update: if isMember(tripId)
+          && penFree()
+          && request.resource.data.keys().hasOnly(['pen'])
+          && (request.resource.data.pen == null
+              || (request.resource.data.pen.keys().hasOnly(['uid', 'takenAt', 'expiresAt'])
+                  && request.resource.data.pen.uid == request.auth.uid
+                  && request.resource.data.pen.takenAt == request.time
+                  && request.resource.data.pen.expiresAt is timestamp
+                  && request.resource.data.pen.expiresAt <= request.time + duration.value(6, 'm')));
+        allow delete: if false;
+
+        match /segments/{segmentId} {
+          allow read: if isMember(tripId);
+          allow create: if isMember(tripId)
+            && request.resource.data.keys().hasOnly(['text', 'authorUid', 'authorName', 'createdAt', 'writtenAtLocal', 'writtenOffline'])
+            && request.resource.data.text is string
+            && request.resource.data.text.size() >= 10
+            && request.resource.data.text.size() <= 200
+            && request.resource.data.authorUid == request.auth.uid
+            && validName(request.resource.data.authorName)
+            && request.resource.data.createdAt == request.time
+            && request.resource.data.writtenAtLocal is string
+            && request.resource.data.writtenAtLocal.size() <= 40
+            && request.resource.data.writtenOffline is bool;
+          allow update, delete: if false;
+        }
       }
 
       match /activityStatus/{activityId} {

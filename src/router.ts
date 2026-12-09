@@ -9,6 +9,8 @@ export type Route =
   | { tab: 'itinerary'; dayId?: DayId }
   | { tab: 'explore'; kind: ExploreKind }
   | { tab: 'us' }
+  | { tab: 'split' }
+  | { tab: 'diary'; dayId: DayId }
   | { tab: 'info' }
   | { tab: 'place'; placeId: PlaceId };
 
@@ -20,11 +22,14 @@ export function parseHash(hash: string): Route {
   switch (tab) {
     case 'today':
     case 'us':
+    case 'split':
     case 'info':
       return arg === undefined ? { tab } : { tab: 'today' };
     case 'itinerary':
       if (arg === undefined) return { tab: 'itinerary' };
       return /^d\d+$/.test(arg) ? { tab: 'itinerary', dayId: arg as DayId } : { tab: 'today' };
+    case 'diary':
+      return arg && /^d\d+$/.test(arg) ? { tab: 'diary', dayId: arg as DayId } : { tab: 'today' };
     case 'explore':
       if (arg === undefined) return { tab: 'explore', kind: 'spot' };
       return (KINDS as string[]).includes(arg) ? { tab: 'explore', kind: arg as ExploreKind } : { tab: 'today' };
@@ -41,6 +46,8 @@ export function toHash(r: Route): string {
       return r.dayId ? `#/itinerary/${r.dayId}` : '#/itinerary';
     case 'place':
       return `#/place/${r.placeId}`;
+    case 'diary':
+      return `#/diary/${r.dayId}`;
     case 'explore':
       return `#/explore/${r.kind}`;
     default:

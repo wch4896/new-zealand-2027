@@ -53,3 +53,14 @@ test('the trip switcher lists this trip and offers to join another', async ({ pa
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('record an expense in TWD and see it in the list', async ({ page }) => {
+  await join(page);
+  await page.getByRole('link', { name: '分帳' }).click();
+  await page.getByRole('button', { name: /記一筆/ }).click();
+  await page.getByLabel('金額').fill('3000');
+  await page.getByRole('button', { name: 'TWD' }).click();
+  await page.getByRole('button', { name: /住宿/ }).click();
+  await page.getByRole('button', { name: '記下來' }).click();
+  await expect(page.getByRole('button', { name: /住宿.*NT\$3,000/ })).toBeVisible();
+});

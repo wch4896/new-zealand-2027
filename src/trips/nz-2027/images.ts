@@ -473,5 +473,47 @@ export const images: Record<string, PlaceImage[]> = {
       "license": "CC BY-SA 4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Franz_Josef_Glacier_14.jpg"
     }
+  ],
+  "teanau-glowworm": [
+    {"src": "/places/teanau-glowworm.webp", "author": "larrywkoester", "license": "CC BY 2.0", "sourceUrl": "https://www.flickr.com/photos/126110866@N08/48571937877"}
+  ],
+  "food-fat-pipi": [
+    {"src": "/places/food-fat-pipi.webp", "author": "kewl", "license": "CC BY 2.0", "sourceUrl": "https://www.flickr.com/photos/58411470@N00/8539077820"}
+  ],
+  "food-pedros-lamb": [
+    {"src": "/places/food-pedros-lamb.webp", "author": "poly.kiss", "license": "CC BY 2.0", "sourceUrl": "https://www.flickr.com/photos/127355898@N06/25357731094"}
+  ],
+  "food-kai-whakapai": [
+    {"src": "/places/food-kai-whakapai.webp", "author": "helleau", "license": "CC BY-NC 2.0", "sourceUrl": "https://www.flickr.com/photos/9488306@N03/11198871365"}
+  ],
+  "food-fergbaker": [
+    {"src": "/places/food-fergbaker.webp", "author": "christopher.berry", "license": "CC BY-NC-SA 2.0", "sourceUrl": "https://www.flickr.com/photos/34994084@N00/15549459969"}
+  ],
+  "food-bespoke-kitchen": [
+    {"src": "/places/food-bespoke-kitchen.webp", "author": "Bex.Walton", "license": "CC BY 2.0", "sourceUrl": "https://www.flickr.com/photos/7831824@N04/38548038831"}
+  ],
+  "food-patagonia": [
+    {"src": "/places/food-patagonia.webp", "author": "irwandy", "license": "CC BY 2.0", "sourceUrl": "https://www.flickr.com/photos/15468843@N00/22071427649"}
+  ],
+  "food-kohan": [
+    {"src": "/places/food-kohan.webp", "author": "vfowler", "license": "CC BY-NC-SA 2.0", "sourceUrl": "https://www.flickr.com/photos/39916636@N00/13732566873"}
+  ],
+  "food-astro-cafe": [
+    {"src": "/places/food-astro-cafe.webp", "author": "chee.hong", "license": "CC BY 2.0", "sourceUrl": "https://www.flickr.com/photos/40135642@N00/7020110347"}
+  ],
+  "food-old-mountaineers": [
+    {"src": "/places/food-old-mountaineers.webp", "author": "othree", "license": "CC BY 2.0", "sourceUrl": "https://www.flickr.com/photos/12452841@N00/25442333298"}
+  ],
+  "food-mrs-ferg": [
+    {"src": "/places/food-mrs-ferg.webp", "author": "RobiNZ", "license": "CC BY-NC 2.0", "sourceUrl": "https://www.flickr.com/photos/48816143@N00/51884843546"}
+  ],
+  "food-high-country-salmon": [
+    {"src": "/places/food-high-country-salmon.webp", "author": "unspeakableoutrage", "license": "CC BY-NC-SA 2.0", "sourceUrl": "https://www.flickr.com/photos/50826444@N07/6165898830"}
+  ],
+  "food-federal-diner": [
+    {"src": "/places/food-federal-diner.webp", "author": "LuxTonnerre", "license": "CC BY-NC 2.0", "sourceUrl": "https://www.flickr.com/photos/86265563@N00/49975331312"}
+  ],
+  "food-francescas": [
+    {"src": "/places/food-francescas.webp", "author": "Brett, The Wine Maestro", "license": "CC BY-NC 2.0", "sourceUrl": "https://www.flickr.com/photos/25673040@N02/16266060059"}
   ]
 };

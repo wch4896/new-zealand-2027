@@ -10,12 +10,18 @@ import { JoinView } from './features/join/JoinView';
 import { joinTrip } from './features/join/joinTrip';
 import { ExploreView } from './features/explore/ExploreView';
 import { TodayView } from './features/today/TodayView';
+import { useRates } from './features/split/fx';
+import { SplitView } from './features/split/SplitView';
+import { saveExpense, setExpenseDeleted, useExpenses } from './features/split/useExpenses';
 import { useStamps } from './features/stamps/useStamps';
+import { DiaryScreen } from './features/diary/DiaryScreen';
 import { UsView } from './features/us/UsView';
 import { currentUid } from './lib/firebase';
+import { useOnline } from './lib/useOnline';
 import { type Session, type SessionStore, useSessions } from './lib/session';
 import { pruneStore } from './lib/sessionGuard';
 import { type Route, useRoute } from './router';
+import { memberByName } from './trips/labels';
 import { useTrip } from './trips/useTrip';
 
 type TripAppProps = {
@@ -30,6 +36,8 @@ function TripApp({ session, store, route, onSwitch, onAdd }: TripAppProps) {
   const tripState = useTrip(session.tripId);
   const { statuses, pendingWrites, error } = useActivityStatuses(session.tripId);
   const stamps = useStamps(session.tripId);
+  const expenses = useExpenses(session.tripId);
+  const online = useOnline();
   const me = { uid: session.uid, name: session.name };
   const header = (
     <header class="app-header">
@@ -62,6 +70,24 @@ function TripApp({ session, store, route, onSwitch, onAdd }: TripAppProps) {
     case 'explore':
       view = <ExploreView trip={trip} kind={route.kind} />;
       break;
+    case 'split':
+      view = (
+        <SplitWithRates
+          trip={trip}
+          me={memberByName(trip, session.name)?.id ?? trip.members[0].id}
+          expenses={expenses}
+          online={online}
+          onSave={(draft, id) => void saveExpense(trip.id, me, draft, id)}
+          onDelete={(id) => void setExpenseDeleted(trip.id, me, id, true)}
+          onRestore={(id) => void setExpenseDeleted(trip.id, me, id, false)}
+        />
+      );
+      break;
+    case 'diary': {
+      const day = trip.days.find((d) => d.id === route.dayId);
+      view = day ? <DiaryScreen key={day.id} trip={trip} day={day} me={me} online={online} /> : <UsView trip={trip} me={me} stamps={stamps} />;
+      break;
+    }
     case 'us':
       view = <UsView trip={trip} me={me} stamps={stamps} />;
       break;
@@ -83,6 +109,11 @@ function TripApp({ session, store, route, onSwitch, onAdd }: TripAppProps) {
       <BottomNav route={route} />
     </>
   );
+}
+
+function SplitWithRates({ online, ...rest }: Omit<Parameters<typeof SplitView>[0], 'rates'> & { online: boolean }) {
+  const rates = useRates(rest.trip.currencies, online);
+  return <SplitView {...rest} rates={rates} />;
 }
 
 export function App() {
